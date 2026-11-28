@@ -6,15 +6,19 @@
 open Prelude
 module C = Constants
 
+type pvar_rule = {
+  vr_var : Names.Id.t ;
+  vr_decls : Names.lname list ;
+  vr_jdg : Names.Id.t ;
+  vr_args : Names.Id.t list
+}
+
 type pheader = {
   ph_name : Names.Id.t ;
   ph_type : Constrexpr.constr_expr ;
   ph_ctx : Names.Id.t ;
   ph_decl : Constrexpr.constr_expr option ;
-  ph_var : Names.Id.t ;
-  ph_decls : Names.lname list ;
-  ph_jdg : Names.Id.t ;
-  ph_args : Names.Id.t list
+  ph_vrs : pvar_rule list
 }
 
 type pprem =

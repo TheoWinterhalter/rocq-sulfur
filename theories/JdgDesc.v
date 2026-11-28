@@ -21,7 +21,7 @@ Set Default Goal Selector "!".
 
 Record jshape (decl : shape) := jshape_of {
   js_jdg : shape ;
-  js_var : sel decl js_jdg
+  js_var : list (sel decl js_jdg)
 }.
 
 Arguments js_jdg {decl}.
@@ -541,21 +541,30 @@ Section ConcreteJdg.
         apply cin_tail. auto.
   Qed.
 
-  Definition var_rule_type i :=
+  (** Variable rule [vr] for judgment [i] *)
+  Definition var_rule_type i vr :=
     ∀ Γ n d,
       cinctx (dmap (crename rshift)) Γ n d →
-      capply (J i Γ) (make (sh_var i) d (cvar n)).
+      capply (J i Γ) (make vr d (cvar n)).
+
+  (** All variable rules for [i] *)
+  Definition var_rules_type i :=
+    Forall_rec (var_rule_type i) (sh_var i).
 
   (* The variable rules of every judgment, as the command proves them *)
   Definition var_rules :=
-    Forall_rec var_rule_type (fin_all _).
+    Forall_rec var_rules_type (fin_all _).
 
-  Lemma var_rules_all :
+  Lemma var_rules_all i vr :
     var_rules →
-    ∀ i, var_rule_type i.
+    In vr (sh_var i) →
+    var_rule_type i vr.
   Proof.
-    intros h.
-    apply Forall_rec_fin_all. assumption.
+    intros h hin.
+    eapply Forall_rec_fin_all with (i := i) in h.
+    unfold var_rules_type in h.
+    rewrite Forall_rec_iff, Forall_forall in h.
+    auto.
   Qed.
 
   Lemma under_iff ps ms K :
@@ -622,11 +631,14 @@ Section Ind.
     ∀ (P : ∀ i, jdg_type T i),
       lfold_right
         (λ i K,
-          var_rule_type P i →
           lfold_right
-            (λ rd K, (∀ Γ, rule_ind_case P rd Γ) → K)
-            K
-            (desc_rules desc i)
+            (λ vr K, var_rule_type P i vr → K)
+            (lfold_right
+              (λ rd K, (∀ Γ, rule_ind_case P rd Γ) → K)
+              K
+              (desc_rules desc i)
+            )
+            (sh_var i)
         )
         (Forall_rec
           (λ i, ∀ Γ,
@@ -660,13 +672,15 @@ Section ConcreteFacts.
     λ _, Eq1Functor_tuple _.
 
   #[local] Instance Sig_IMakeJdg : IMakeJdg Idx :=
-    λ i X d x, [ make (sh_var i) d x ].
+    λ i X d x, map (λ vr, make vr d x) (sh_var i).
 
   #[local] Instance Sig_NatMake : ∀ i : Idx, NatFromProd (make_jdg i).
   Proof.
-    intro i. constructor. intros. cbn.
-    unfold make_jdg, Sig_IMakeJdg. f_equal.
-    apply make_nat.
+    intro i. constructor. intros.
+    unfold make_jdg, Sig_IMakeJdg.
+    unfold fmap, FMapComp, fmap, FMapList, Sig_FMapJdg, FMap_tuple.
+    rewrite map_map. apply map_ext.
+    intros s. apply make_nat.
   Qed.
 
   (* Soundness of rules *)
@@ -850,16 +864,18 @@ Section ConcreteFacts.
       rewrite rf_shift. reflexivity.
   Qed.
 
-  Lemma sound_var i : var_rule_type J i.
+  Lemma sound_var i vr :
+    In vr (sh_var i) →
+    var_rule_type J i vr.
   Proof.
-    intros Γ n d h.
+    intros hin Γ n d h.
     unfold J. rewrite capply_curry.
     unfold Pf.
     rewrite make_nat. rewrite rf_var.
     eapply conv_proof_j.
     - eapply tvar.
       + eapply cinctx_inctx. eassumption.
-      + left. reflexivity.
+      + apply in_map. eassumption.
     - reflexivity.
   Qed.
 
@@ -970,9 +986,11 @@ Section ConcreteFacts.
   | cstyping_cons Δ σ Γ d :
       cstyping Δ (λ k, σ (S k)) Γ →
       Forall_rec (λ i,
-        capply (jdg_at Rs i Δ) (
-          make (sh_var i) (dmap (csubstitute (λ k, σ (S k))) d) (σ 0)
-        )
+        Forall_rec (λ vr,
+          capply (jdg_at Rs i Δ) (
+            make vr (dmap (csubstitute (λ k, σ (S k))) d) (σ 0)
+          )
+        ) (sh_var i)
       ) (fin_all _) →
       cstyping Δ σ (d :: Γ).
 
@@ -1227,22 +1245,25 @@ Section ConcreteFacts.
   Qed.
 
   Lemma ind_cases_elim R P (B : Prop) l :
-    (∀ i, var_rule_type P i) →
+    (∀ i vr, In vr (sh_var i) → var_rule_type P i vr) →
     (∀ i rd, In rd (desc_rules desc i) → ∀ Γ, rule_ind_case R P rd Γ) →
     lfold_right (λ i K,
-      var_rule_type P i →
       lfold_right
-        (λ rd K, (∀ Γ, rule_ind_case R P rd Γ) → K) K
-        (desc_rules desc i)
+        (λ vr K, var_rule_type P i vr → K)
+        (lfold_right
+          (λ rd K, (∀ Γ, rule_ind_case R P rd Γ) → K) K
+          (desc_rules desc i))
+        (sh_var i)
     ) B l →
     B.
   Proof.
     intros hv hr h.
     induction l as [| i l ih] in h |- *.
     - exact h.
-    - cbn in h. specialize (h (hv i)).
+    - cbn in h. eapply fold_cases_elim in h.
+      2:{ rewrite Forall_forall. eauto. }
       apply ih. eapply fold_cases_elim. 2: exact h.
-      rewrite Forall_forall. intros rd hin.
+      rewrite Forall_forall. intros rd hin Γ.
       apply hr. assumption.
   Qed.
 
@@ -1405,10 +1426,10 @@ Section ConcreteFacts.
           erewrite ev_inst_tuple in ih. 2: eassumption.
           exact ih.
         + eapply in_map in hp. specialize (hpred _ hp). assumption.
-      - unfold make_jdg, Sig_IMakeJdg in hin. destruct hin as [<- | []].
+      - unfold make_jdg, Sig_IMakeJdg in hin.
+        rewrite in_map_iff in hin. destruct hin as (vr & <- & hin).
         rewrite make_nat. rewrite ev_var.
-        apply var_rules_all. 1: exact hvar.
-        apply inctx_cinctx. assumption.
+        apply var_rules_all. all: eauto using inctx_cinctx.
     Qed.
 
   End Completeness.
@@ -1491,10 +1512,14 @@ Section ConcreteFacts.
         intros i j hj.
         pose proof (hsound i Δ) as hs. rewrite under_tuple_iff in hs.
         rewrite Forall_rec_iff, Forall_forall in hd.
-        apply hs in hd. 2: eapply In_fin_all.
+        specialize hd with (1 := In_fin_all i).
+        rewrite Forall_rec_iff, Forall_forall in hd.
+        unfold make_jdg, Sig_IMakeJdg in hj. rewrite in_map_iff in hj.
+        destruct hj as (vr & <- & hin).
+        specialize hd with (1 := hin).
+        apply hs in hd.
         unfold J in hd. rewrite capply_curry in hd.
         unfold Pf in hd. rewrite make_nat, rf_subst_tuple in hd.
-        destruct hj as [<- | []].
         exact hd.
     Qed.
 
@@ -1507,8 +1532,9 @@ Section ConcreteFacts.
       - cbn. constructor. 1: exact ih.
         rewrite Forall_rec_iff, Forall_forall.
         intros i hin.
-        specialize (hd i).
-        specialize hd with (1 := or_introl eq_refl).
+        rewrite Forall_rec_iff, Forall_forall.
+        intros vr hvr.
+        specialize (hd i _ (in_map _ _ _ hvr)). cbn in hd.
         apply hcomplete in hd.
         unfold fmap, Sig_FMapDecl, FMap_tuple in hd.
         unfold make_jdg, Sig_IMakeJdg in hd.
