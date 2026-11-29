@@ -20,7 +20,7 @@ Sulfur Syntax tm :=
 
 Sulfur Judgment conv : tm → tm → tm → Prop
   with context Γ of tm
-  and variable x A ↦ conv x x A
+  with variable x A ↦ conv x x A
 :=
 | explosion t a A :
     typing t tFalse ;
@@ -68,7 +68,7 @@ Sulfur Judgment conv : tm → tm → tm → Prop
 
 with typing : tm → tm → Prop
   with context Γ
-  and variable x A ↦ typing x A
+  with variable x A ↦ typing x A
 :=
 | type_False :
     ─────────────────────────────────────

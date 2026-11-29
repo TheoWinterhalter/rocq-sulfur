@@ -14,7 +14,7 @@ Sulfur Syntax tm :=
 
 Sulfur Judgment j1 : tm → tm → Prop
   with context Γ of tm
-  and variable x A ↦ j1 x A
+  with variable x A ↦ j1 x A
 :=
 | from2 t A :
   j2 t t A
@@ -29,7 +29,7 @@ Sulfur Judgment j1 : tm → tm → Prop
 
 with j2 : tm → tm → tm → Prop
   with context Δ
-  and variable x A ↦ j2 x x A
+  with variable x A ↦ j2 x x A
 :=
 | from1 t A :
   j1 t A ;

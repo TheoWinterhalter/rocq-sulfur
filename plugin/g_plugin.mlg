@@ -70,7 +70,7 @@ VERNAC ARGUMENT EXTEND mapsto
 END
 
 VERNAC ARGUMENT EXTEND var_rule
-| [ "and" "variable" ident(x) name_list(ds) mapsto ident(r) ident_list(args) ] ->
+| [ "with" "variable" ident(x) name_list(ds) mapsto ident(r) ident_list(args) ] ->
   { { vr_var = x ; vr_decls = ds ; vr_jdg = r ; vr_args = args } }
 END
 

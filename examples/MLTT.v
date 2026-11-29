@@ -13,7 +13,7 @@ Sulfur Syntax tm :=
 
 Sulfur Judgment conv : tm → tm → tm → Prop
   with context Γ of tm
-  and variable x A ↦ conv x x A
+  with variable x A ↦ conv x x A
 :=
 | beta A (B b : tm → tm) u :
     ⟨ x ↦ A ⊢ typing (b x) (B x) ⟩ ;
@@ -62,7 +62,7 @@ Sulfur Judgment conv : tm → tm → tm → Prop
 
 with typing : tm → tm → Prop
   with context Γ
-  and variable x A ↦ typing x A
+  with variable x A ↦ typing x A
 :=
 | type_Ty (i : nat) :
     ─────────────────────────────────────
