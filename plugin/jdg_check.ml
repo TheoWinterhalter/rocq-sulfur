@@ -34,6 +34,7 @@ type arg =
 | Base of Constrexpr.constr_expr
 
 type var_rule = {
+  v_name : Names.Id.t option ;
   v_sel : sel list
 }
 
@@ -185,7 +186,7 @@ let to_args sort ty =
 
 let of_pvar_rule jctx jdecl jname ncomp vr =
   let v_sel = selection jctx jdecl jname vr ncomp in
-  { v_sel }
+  { v_name = vr.vr_name ; v_sel }
 
 let of_pblock sort names ncomp k (pb : pblock) =
   let sj_name = pb.pb_header.ph_name in

@@ -7,6 +7,7 @@ open Prelude
 module C = Constants
 
 type pvar_rule = {
+  vr_name : Names.Id.t option ;
   vr_var : Names.Id.t ;
   vr_decls : Names.lname list ;
   vr_jdg : Names.Id.t ;
