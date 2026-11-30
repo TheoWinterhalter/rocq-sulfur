@@ -56,6 +56,11 @@ let is_ident (x : Names.Id.t) (e : constr_expr) : bool =
     Libnames.qualid_is_ident q && Names.Id.equal (Libnames.qualid_basename q) x
   | _ -> false
 
+let arg_of (f : Names.Id.t) (e : constr_expr) : constr_expr option =
+  match e.CAst.v with
+  | CApp (g, [ a, None ]) when is_ident f g -> Some a
+  | _ -> None
+
 let rec arrows (ty : constr_expr) : constr_expr list * constr_expr =
   match ty.CAst.v with
   | CProdN (bs, c) ->
