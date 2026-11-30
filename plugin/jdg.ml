@@ -90,10 +90,10 @@ let tuple (xs : (EConstr.t * EConstr.t) list) : EConstr.t =
 
 (** A description:
   [d_name]: the global judgment name (in practice the head of [d_names]),
-  [d_term]: the type of terms,
+  [d_term]: the description, as a term (the constant [R_desc]),
   [d_names]: the names of its judgments,
   [d_sg]: the signature,
-  [d_ty]: its type,
+  [d_ty]: the type of terms,
   [d_sh]: the shapes,
   [d_cs]: the concrete syntax instance,
   [d_cl]: the concrete syntax laws instance,

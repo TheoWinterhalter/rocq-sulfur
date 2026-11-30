@@ -8,12 +8,12 @@ DECLARE PLUGIN "rocq-sulfur.plugin"
   open Jdg_parse
 }
 
-(* Optional name in parentheses *)
+(*** Optional name in parentheses *)
 VERNAC ARGUMENT EXTEND pname
 | [ "(" ident(n) ")" ] -> { n }
 END
 
-(* Same with locations for errors *)
+(** Same with locations for errors *)
 VERNAC ARGUMENT EXTEND plname
 | [ "(" identref(n) ")" ] -> { n }
 END
