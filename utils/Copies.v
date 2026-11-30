@@ -123,6 +123,25 @@ Proof.
   reflexivity.
 Qed.
 
+Section Options.
+
+  Context [A B : Type].
+  Context (f : A → B).
+
+  Definition omap (o : option A) : option B :=
+    match o with
+    | Some a => Some (f a)
+    | None => None
+    end.
+
+End Options.
+
+Lemma omap_option_map :
+  omap = option_map.
+Proof.
+  reflexivity.
+Qed.
+
 Section Pairs.
 
   Context {A B : Type}.

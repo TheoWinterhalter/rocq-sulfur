@@ -48,8 +48,8 @@ Fixpoint Elmap {X Y} t (f : X → Y) : El t X → El t Y :=
   match t with
   | t_term => f
   | t_base B => idfun
-  | t_option t => option_map (Elmap t f)
-  | t_list t => List.map (Elmap t f)
+  | t_option t => omap (Elmap t f)
+  | t_list t => lmap (Elmap t f)
   end.
 
 Fixpoint tuple1_map {X Y} t sh (f : X → Y) : tuple1 t sh X → tuple1 t sh Y :=
