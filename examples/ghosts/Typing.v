@@ -33,7 +33,7 @@ Definition glength A n v :=
     )).
 
 Sulfur Judgment conversion : term → term → Prop
-  with context Γ of (mode * term) with variable x m _ ↦ conversion x x :=
+  with context Γ of mode * term with variable x m _ ↦ conversion x x :=
 (** Computation rules **)
 
 | conv_beta (m mx : mode) A (t : term → term) u :
@@ -249,7 +249,7 @@ Proof.
 Admitted.
 
 Time Sulfur Judgment typing : term → term → Prop
-  with context Γ of (mode * term)
+  with context Γ of mode * term
   with variable x m A ↦ typing x A :=
 | type_sort (m : mode) (i : level) :
     ⟹ typing (Sort m i) (Sort mKind (usup m i))
