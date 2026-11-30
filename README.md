@@ -81,6 +81,10 @@ conv_var : ∀ (Γ : list unit) (n : nat) (d : unit),
   conv Γ (var n) (var n)
 ```
 
+> [!TIP]
+> You may name each variable rule by adding a name in parentheses after
+> `variable`: something like `variable(name)`.
+
 This also generates a substitution lemma for free:
 ```rocq
 conv_subst :

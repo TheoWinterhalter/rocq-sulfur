@@ -89,9 +89,16 @@ let tuple (xs : (EConstr.t * EConstr.t) list) : EConstr.t =
   fst (go xs)
 
 (** A description:
-  the global judgment name (in practice the head of [d_names]),
-  the names of its judgments, its signature, term type, shapes, instance and
-  laws, its variable and regular rules (one list for each judgment).
+  [d_name]: the global judgment name (in practice the head of [d_names]),
+  [d_term]: the description, as a term (the constant [R_desc]),
+  [d_names]: the names of its judgments,
+  [d_sg]: the signature,
+  [d_ty]: the type of terms,
+  [d_sh]: the shapes,
+  [d_cs]: the concrete syntax instance,
+  [d_cl]: the concrete syntax laws instance,
+  [d_vars]: the (named) variable rules,
+  [d_rules]: the rules (one list for each judgment).
 *)
 type desc = {
   d_name : Names.Id.t ;
@@ -102,7 +109,7 @@ type desc = {
   d_sh : EConstr.t ;
   d_cs : EConstr.t ;
   d_cl : EConstr.t ;
-  d_vars : EConstr.t list list ;
+  d_vars : (Names.Id.t * EConstr.t) list list ;
   d_rules : grule list list
 }
 
@@ -147,6 +154,16 @@ let ctor (f : family) (k : int) (i : int) : EConstr.t =
 let reduce (transparent : Names.Constant.t list) (t : EConstr.t) : EConstr.t m =
   reduce_only transparent t
 
+(** The names of the constructors of the variable rules [vrs] of judgment
+  [name]: as given, or [R_var] for a single rule, [R_var{n}] otherwise *)
+let var_names (name : Names.Id.t) (vrs : var_rule list) : Names.Id.t list =
+  let default m =
+    match vrs with
+    | [ _ ] -> suffix name "_var"
+    | _ -> suffix name ("_var" ^ string_of_int (m + 1))
+  in
+  List.mapi (fun m vr -> Option.default (default m) vr.v_name) vrs
+
 (** The description [desc] of the judgments [jdg], read *)
 let read_desc (jdg : jdg) (d_term : EConstr.t) : desc =
   monad_run begin
@@ -164,9 +181,12 @@ let read_desc (jdg : jdg) (d_term : EConstr.t) : desc =
     let d_names = jdg.j_names in
     let n = List.length d_names in
     let* d_vars =
-      List.monad_map (fun k ->
-        decode_list (apps (mkglob' C.Jdg.sh_var) [| d_sh ; fin n k |])
-      ) (List.init n Fun.id)
+      List.monad_mapi (fun k sj ->
+        let* sels =
+          decode_list (apps (mkglob' C.Jdg.sh_var) [| d_sh ; fin n k |])
+        in
+        ret (List.combine (var_names sj.sj_name sj.sj_vrs) sels)
+      ) jdg.j_jdgs
     in
     ret @@ {
       d_name ;
@@ -253,21 +273,15 @@ let declare_inductives (d : desc) : family =
     in
     rename_binders (None :: List.map (fun x -> Some x) rd.gr_binders) t
   in
-  let var_names name vrs =
-    match vrs with
-    | [ _ ] -> [ suffix name "_var" ]
-    | _ ->
-      List.mapi (fun m _ -> suffix name ("_var" ^ string_of_int (m + 1))) vrs
-  in
   let ctor_names =
-    CList.map3 (fun name vrs rs ->
-      var_names name vrs @
+    List.map2 (fun vrs rs ->
+      List.map fst vrs @
       List.map (fun rd -> Names.Id.of_string_soft rd.gr_name) rs
-    ) d.d_names d.d_vars d.d_rules
+    ) d.d_vars d.d_rules
   in
   let ctor_types =
     CList.map2_i (fun k vrs rs ->
-      List.map (fun vr -> on_family (fun r -> var_type r k vr)) vrs @
+      List.map (fun (_, vr) -> on_family (fun r -> var_type r k vr)) vrs @
       List.map (fun rd -> on_family (fun r -> rule_type r k rd)) rs
     ) 0 d.d_vars d.d_rules
   in
