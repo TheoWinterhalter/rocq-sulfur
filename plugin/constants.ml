@@ -122,6 +122,7 @@ module Jdg = struct
   let jdg_type = resolve "sulfur.jdg.jdg_type"
   let jidx = resolve "sulfur.jdg.jidx"
   let jdg_at = resolve "sulfur.jdg.jdg_at"
+  let sh_var = resolve "sulfur.jdg.sh_var"
   let finO = resolve "sulfur.fin.finO"
   let finS = resolve "sulfur.fin.finS"
   let t_term = resolve "sulfur.jdg.t_term"

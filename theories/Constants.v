@@ -124,6 +124,7 @@ Register JdgDesc.jshape_of as sulfur.jdg.jshape_of.
 Register JdgDesc.jdg_type as sulfur.jdg.jdg_type.
 Register JdgDesc.Idx as sulfur.jdg.jidx.
 Register JdgDesc.jdg_at as sulfur.jdg.jdg_at.
+Register JdgDesc.sh_var as sulfur.jdg.sh_var.
 Register finO as sulfur.fin.finO.
 Register finS as sulfur.fin.finS.
 Register JdgShape.t_term as sulfur.jdg.t_term.

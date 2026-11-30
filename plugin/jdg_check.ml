@@ -33,11 +33,15 @@ type arg =
 | Term
 | Base of Constrexpr.constr_expr
 
+type var_rule = {
+  v_sel : sel list
+}
+
 (* Single judgment *)
 type sjdg = {
   sj_name : Names.Id.t ;
   sj_ctx : Names.Id.t ;
-  sj_sel : sel list ;
+  sj_vrs : var_rule list ;
   sj_args : arg list ;
   sj_rules : rule list
 }
@@ -110,11 +114,11 @@ let of_prule sort names k (pr : prule) : rule =
 
 (** Which components of a declaration are selected to form the variable
   judgment *)
-let selection (h : pheader) ncomp =
+let selection jctx jdecl jname (vr : pvar_rule) ncomp =
   let sel a =
-    if Names.Id.equal a h.ph_var then SelVar
+    if Names.Id.equal a vr.vr_var then SelVar
     else
-      let ds = List.map (fun d -> d.CAst.v) h.ph_decls in
+      let ds = List.map (fun d -> d.CAst.v) vr.vr_decls in
       match CList.index0 Names.Name.equal (Names.Name a) ds with
       | k -> SelPos k
       | exception Not_found ->
@@ -122,18 +126,18 @@ let selection (h : pheader) ncomp =
           "Sulfur Judgment: %s is neither the variable nor a declaration."
           (Names.Id.to_string a)
   in
-  if not (Names.Id.equal h.ph_jdg h.ph_name) then
+  if not (Names.Id.equal vr.vr_jdg jname) then
     Log.error "Sulfur Judgment: the variable rule must conclude %s."
-      (Names.Id.to_string h.ph_name) ;
-  if List.length h.ph_decls <> ncomp then begin
-    let loc = Option.bind h.ph_decl (fun x -> x.CAst.loc) in
+      (Names.Id.to_string jname) ;
+  if List.length vr.vr_decls <> ncomp then begin
+    let loc = Option.bind jdecl (fun x -> x.CAst.loc) in
     Log.error ?loc
       "Sulfur Judgment: context %s of judgment %s declares %d component(s), \
        variable x d1 ... dn must name as many after the variable. \
        (Note: unit counts as no components.)"
-      (Names.Id.to_string h.ph_ctx) (Names.Id.to_string h.ph_name) ncomp
+      (Names.Id.to_string jctx) (Names.Id.to_string jname) ncomp
   end ;
-  List.map sel h.ph_args
+  List.map sel vr.vr_args
 
 (** Context declaration for a block of judgments.
 
@@ -179,13 +183,21 @@ let to_args sort ty =
   end ;
   List.map (to_arg sort) args
 
+let of_pvar_rule jctx jdecl jname ncomp vr =
+  let v_sel = selection jctx jdecl jname vr ncomp in
+  { v_sel }
+
 let of_pblock sort names ncomp k (pb : pblock) =
   let sj_name = pb.pb_header.ph_name in
   let sj_ctx = pb.pb_header.ph_ctx in
-  let sj_sel = selection pb.pb_header ncomp in
+  let sj_vrs =
+    List.map
+      (of_pvar_rule sj_ctx pb.pb_header.ph_decl sj_name ncomp)
+      pb.pb_header.ph_vrs
+  in
   let sj_args = to_args sort pb.pb_header.ph_type in
   let sj_rules = List.map (of_prule sort names k) pb.pb_rules in
-  { sj_name ; sj_ctx ; sj_sel ; sj_args ; sj_rules }
+  { sj_name ; sj_ctx ; sj_vrs ; sj_args ; sj_rules }
 
 let saved_ops () =
   match !Main.saved_ops with

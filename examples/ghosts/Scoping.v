@@ -14,7 +14,7 @@ Set Default Goal Selector "!".
 
 Sulfur Judgment scoping : term → mode → Prop
   with context Γ of mode
-  and variable x m ↦ scoping x m :=
+  with variable x m ↦ scoping x m :=
 | scope_sort (m : mode) (i : level) :
     ─────────────────────────────────────
     scoping (Sort m i) mKind

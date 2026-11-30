@@ -69,11 +69,15 @@ VERNAC ARGUMENT EXTEND mapsto
 | [ "=>" ] -> { () }
 END
 
+VERNAC ARGUMENT EXTEND var_rule
+| [ "with" "variable" ident(x) name_list(ds) mapsto ident(r) ident_list(args) ] ->
+  { { vr_var = x ; vr_decls = ds ; vr_jdg = r ; vr_args = args } }
+END
+
 VERNAC ARGUMENT EXTEND jdg_header
 | [ ident(name) ":" lconstr(ty) "with" "context" ident(g) ctx_decl_opt(d)
-    "and" "variable" ident(x) name_list(ds) mapsto ident(r) ident_list(args) ] ->
-  { { ph_name = name ; ph_type = ty ; ph_ctx = g ; ph_decl = d ;
-          ph_var = x ; ph_decls = ds ; ph_jdg = r ; ph_args = args } }
+    var_rule_list(vrs) ] ->
+  { { ph_name = name ; ph_type = ty ; ph_ctx = g ; ph_decl = d ; ph_vrs = vrs } }
 END
 
 (** A judgment and its rules, [header := rules]. *)

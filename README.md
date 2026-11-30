@@ -52,7 +52,7 @@ Currently, one can do the following.
 ```rocq
 Sulfur Judgment conv : tm → tm → Prop
   with context Γ of unit
-  and variable x ↦ conv x x :=
+  with variable x ↦ conv x x :=
 | beta A (b : tm → tm) u :
     ────────────────────────────────────
     conv (tapp (tlam A b) u) (b u)
@@ -95,7 +95,7 @@ by Sulfur).
 
 ```rocq
 Sulfur Judgment typing : tm → tm → Prop
-  with context Γ of tm and variable x A ↦ typing x A :=
+  with context Γ of tm with variable x A ↦ typing x A :=
 (* other rules ommited *)
 
 | type_conv A A' t :

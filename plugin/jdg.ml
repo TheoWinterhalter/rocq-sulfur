@@ -91,7 +91,7 @@ let tuple (xs : (EConstr.t * EConstr.t) list) : EConstr.t =
 (** A description:
   the global judgment name (in practice the head of [d_names]),
   the names of its judgments, its signature, term type, shapes, instance and
-  laws, and its rules (one list for each judgment).
+  laws, its variable and regular rules (one list for each judgment).
 *)
 type desc = {
   d_name : Names.Id.t ;
@@ -102,6 +102,7 @@ type desc = {
   d_sh : EConstr.t ;
   d_cs : EConstr.t ;
   d_cl : EConstr.t ;
+  d_vars : EConstr.t list list ;
   d_rules : grule list list
 }
 
@@ -138,7 +139,7 @@ let jdg_type (d : desc) : EConstr.t =
 let stmt (d : desc) (f : family) (s : Names.GlobRef.t Lazy.t) : EConstr.t m =
   ret (apps (jdg d s) [| d.d_term ; f.f_r |])
 
-(** The constructor [i] of judgment [k]; the variable rule is [1] *)
+(** The constructor [i] of judgment [k]; the variable rules come first *)
 let ctor (f : family) (k : int) (i : int) : EConstr.t =
   mkctor ((f.f_mind, k), i)
 
@@ -161,8 +162,24 @@ let read_desc (jdg : jdg) (d_term : EConstr.t) : desc =
     in
     let d_name = jdg.j_name in
     let d_names = jdg.j_names in
-    ret @@
-    { d_name ; d_term ; d_names ; d_sg ; d_ty ; d_sh ; d_cs ; d_cl ; d_rules }
+    let n = List.length d_names in
+    let* d_vars =
+      List.monad_map (fun k ->
+        decode_list (apps (mkglob' C.Jdg.sh_var) [| d_sh ; fin n k |])
+      ) (List.init n Fun.id)
+    in
+    ret @@ {
+      d_name ;
+      d_term ;
+      d_names ;
+      d_sg ;
+      d_ty ;
+      d_sh ;
+      d_cs ;
+      d_cl ;
+      d_vars ;
+      d_rules
+    }
   end
 
 (** The constants the statements may unfold
@@ -201,7 +218,7 @@ let transparent_constants (d : desc) : Names.Constant.t list m =
   in
   ret (CList.subtract Names.Constant.CanOrd.equal transparent opaque)
 
-(** The inductives, mutual, each with its variable rule as first constructor.
+(** The inductives, mutual, each with its variable rules first.
   Their types come from the shapes, their constructor types are the reduced
   [var_rule_type] and [rule_type], with the meta-variables named as in the
   description. *)
@@ -224,8 +241,9 @@ let declare_inductives (d : desc) : family =
       [| d.d_sh ; d.d_ty ; tuple (List.combine rs arities) |]
   in
   let on_family f inds = f (family (List.map EConstr.mkVar inds)) in
-  let var_type (r : EConstr.t) (k : int) : EConstr.t m =
-    reduce transparent (apps (jdg d C.Jdg.var_rule_type) [| r ; idx d k |])
+  let var_type (r : EConstr.t) (k : int) vr : EConstr.t m =
+    reduce transparent @@
+    apps (jdg d C.Jdg.var_rule_type) [| r ; idx d k ; vr |]
   in
   let rule_type (r : EConstr.t) k (rd : grule) : EConstr.t m =
     let* t =
@@ -235,17 +253,23 @@ let declare_inductives (d : desc) : family =
     in
     rename_binders (None :: List.map (fun x -> Some x) rd.gr_binders) t
   in
+  let var_names name vrs =
+    match vrs with
+    | [ _ ] -> [ suffix name "_var" ]
+    | _ ->
+      List.mapi (fun m _ -> suffix name ("_var" ^ string_of_int (m + 1))) vrs
+  in
   let ctor_names =
-    List.map2 (fun name rs ->
-      suffix name "_var" ::
+    CList.map3 (fun name vrs rs ->
+      var_names name vrs @
       List.map (fun rd -> Names.Id.of_string_soft rd.gr_name) rs
-    ) d.d_names d.d_rules
+    ) d.d_names d.d_vars d.d_rules
   in
   let ctor_types =
-    List.mapi (fun k rs ->
-      on_family (fun r -> var_type r k) ::
+    CList.map2_i (fun k vrs rs ->
+      List.map (fun vr -> on_family (fun r -> var_type r k vr)) vrs @
       List.map (fun rd -> on_family (fun r -> rule_type r k rd)) rs
-    ) d.d_rules
+    ) 0 d.d_vars d.d_rules
   in
   let mind =
     monad_run (declare_mut_ind d.d_names arities ctor_names ctor_types)
@@ -296,10 +320,15 @@ let induction_scheme (d : desc) (f : family) : EConstr.t =
 
 (** Prove [facts] *)
 let facts_lemma (d : desc) (f : family) : Names.Constant.t =
-  let vars = List.map (fun k -> ctor f k 1) (indices d) in
+  let vars =
+    d.d_vars
+    |> List.mapi (fun k vrs -> List.mapi (fun m _ -> ctor f k (m + 1)) vrs)
+    |> List.concat
+  in
   let rules =
-    d.d_rules
-    |> List.mapi (fun k rs -> List.mapi (fun i _ -> ctor f k (i + 2)) rs)
+    CList.map2_i (fun k vrs rs ->
+      List.mapi (fun i _ -> ctor f k (i + List.length vrs + 1)) rs
+    ) 0 d.d_vars d.d_rules
     |> List.concat
   in
   let leaves = vars @ rules @ [ induction_scheme d f ] in
@@ -619,8 +648,8 @@ let shapes_expr (jdg : jdg) : Constrexpr.constr_expr =
     let jsh =
       Cexpr.list (List.map shape_of sj.sj_args)
     in
-    mkAppC
-      (Cexpr.gref' C.Jdg.jshape_of, [ Cexpr.hole ; jsh ; build_sel sj.sj_sel ])
+    let sels = Cexpr.list (List.map (fun vr -> build_sel vr.v_sel) sj.sj_vrs) in
+    mkAppC (Cexpr.gref' C.Jdg.jshape_of, [ Cexpr.hole ; jsh ; sels ])
   in
   let shapes = List.map jshape jdg.j_jdgs in
   mkAppC (Cexpr.gref' C.Jdg.shapes, [ dsh ; Cexpr.list shapes ])
