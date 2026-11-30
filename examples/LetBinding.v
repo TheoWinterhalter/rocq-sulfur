@@ -14,6 +14,8 @@ Sulfur Syntax tm :=
 
 Sulfur Judgment conv : tm → tm → tm → Prop
   with context Γ of tm * option tm
+  (* TODO: Handle below *)
+  (* with variable x A (Some b) ↦ conv x b A *)
 :=
 | beta A (B b : tm → tm) u :
     ⟨ x ↦ (A, None) ⊢ typing (b x) (B x) ⟩ ;
@@ -28,8 +30,7 @@ Sulfur Judgment conv : tm → tm → tm → Prop
 
 | zeta A b (B t : tm → tm) :
     typing b A ;
-    (* TODO Below should be Some b *)
-    ⟨ x ↦ (A, None) ⊢ typing (t x) (B x) ⟩
+    ⟨ x ↦ (A, Some b) ⊢ typing (t x) (B x) ⟩
     ────────────────────────────────────────
     conv (tlet A b t) (t b) (B b)
 
@@ -96,8 +97,7 @@ with typing : tm → tm → Prop
 
 | type_let A b (B t : tm → tm) :
     typing b A ;
-    (* TODO Below should be Some b *)
-    ⟨ x ↦ (A, None) ⊢ typing (t x) (B x) ⟩
+    ⟨ x ↦ (A, Some b) ⊢ typing (t x) (B x) ⟩
     ────────────────────────────────────────
     typing (tlet A b t) (B b)
 
