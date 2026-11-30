@@ -15,18 +15,20 @@ Set Default Goal Selector "!".
 
 (** Shapes as tuples of terms and base types *)
 
-
 Inductive type :=
 | t_term
-| t_base (B : Type).
+| t_base (B : Type)
+| t_option (t : type)
+| t_list (t : type).
 
 Abbreviation shape := (list type).
 
-(* Order is there to make a functor over [Type] *)
-Definition El (t : type) tm : Type :=
+Fixpoint El (t : type) tm : Type :=
   match t with
   | t_term => tm
   | t_base B => B
+  | t_option t => option (El t tm)
+  | t_list t => list (El t tm)
   end.
 
 Fixpoint tuple1 (t : type) (sh : shape) tm : Type :=
@@ -42,10 +44,12 @@ Definition tuple (sh : shape) tm : Type :=
   | t :: sh => tuple1 t sh tm
   end.
 
-Definition Elmap {X Y} t (f : X → Y) : El t X → El t Y :=
+Fixpoint Elmap {X Y} t (f : X → Y) : El t X → El t Y :=
   match t with
   | t_term => f
   | t_base B => idfun
+  | t_option t => option_map (Elmap t f)
+  | t_list t => List.map (Elmap t f)
   end.
 
 Fixpoint tuple1_map {X Y} t sh (f : X → Y) : tuple1 t sh X → tuple1 t sh Y :=
@@ -67,20 +71,29 @@ Instance FMap_tuple sh : FMap (tuple sh) :=
 Lemma Elmap_id t X (x : El t X) :
   Elmap t (λ x, x) x = x.
 Proof.
-  destruct t. all: reflexivity.
+  induction t. 1,2: reflexivity.
+  - cbn. erewrite option_map_ext. 1: apply option_map_id.
+    eauto.
+  - cbn. erewrite map_ext. 1: apply map_id.
+    eauto.
 Qed.
 
 Lemma Elmap_comp a X Y Z (f : X → Y) (g : Y → Z) (x : El a X) :
   Elmap a g (Elmap a f x) = Elmap a (λ x, g (f x)) x.
 Proof.
-  destruct a. all: reflexivity.
+  induction a. 1,2: reflexivity.
+  - cbn. rewrite option_map_comp. apply option_map_ext. eauto.
+  - cbn. rewrite map_map. apply map_ext. eauto.
 Qed.
 
 Lemma Elmap_ext a X Y (f g : X → Y) (x : El a X) :
   f =₁ g →
   Elmap a f x = Elmap a g x.
 Proof.
-  destruct a. all: cbn. all: auto.
+  intros e.
+  induction a. all: cbn. 1,2: auto.
+  - eauto using option_map_ext.
+  - eauto using map_ext.
 Qed.
 
 Lemma tuple1_map_id a l X (x : tuple1 a l X) :
@@ -159,10 +172,12 @@ Defined.
 
 (** A Boolean predicate holds on all members of a tuple *)
 
-Definition onEl {t X} (p : X → bool) : El t X → bool :=
+Fixpoint onEl {t X} (p : X → bool) : El t X → bool :=
   match t with
   | t_term => p
   | t_base _ => λ _, true
+  | t_option t => option_allb (onEl p)
+  | t_list t => forallb (onEl p)
   end.
 
 Fixpoint tuple1_allb (a : type) (sh : shape) {X} (p : X → bool) :
@@ -183,7 +198,13 @@ Lemma Elmap_ext_all a X Y (p : X → bool) (f g : X → Y) (x : El a X) :
   onEl p x = true →
   Elmap a f x = Elmap a g x.
 Proof.
-  destruct a. all: cbn. all: auto.
+  intros e h.
+  induction a. all: cbn. 1,2: auto.
+  - cbn in *. apply option_map_ext_all. rewrite option_all_forall.
+    rewrite option_allb_forall in h. eauto.
+  - cbn in *. apply map_ext_Forall. rewrite Forall_forall.
+    rewrite forallb_forall in h.
+    eauto.
 Qed.
 
 Lemma tuple1_map_ext_all a sh X Y (p : X → bool) (f g : X → Y)
@@ -193,7 +214,7 @@ Lemma tuple1_map_ext_all a sh X Y (p : X → bool) (f g : X → Y)
   tuple1_map a sh f x = tuple1_map a sh g x.
 Proof.
   intros h. induction sh as [| b sh ih] in a, x |- *. all: cbn.
-  - destruct a. all: cbn. all: auto.
+  - apply Elmap_ext_all. assumption.
   - destruct x as [x xs]. intro e.
     rewrite andb_true_iff in e. destruct e as [hx hxs].
     erewrite Elmap_ext_all with (p := p). 2,3: eassumption.
