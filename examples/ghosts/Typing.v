@@ -33,7 +33,7 @@ Definition glength A n v :=
     )).
 
 Sulfur Judgment conversion : term → term → Prop
-  with context Γ of mode * term with variable x m _ ↦ conversion x x :=
+  with context Γ of mode * term :=
 (** Computation rules **)
 
 | conv_beta (m mx : mode) A (t : term → term) u :
@@ -230,22 +230,12 @@ Notation "Γ ⊢ u ≡ v" :=
   (conversion Γ u v)
   (at level 80, u, v at next level, format "Γ  ⊢  u  ≡  v").
 
-(* Lemma cstyping_conversion_scoping Δ Γ σ :
-  cstyping Fin.finO conversion Δ σ Γ →
-  cstyping (sh := scoping_shapes) Fin.finO scoping (sc Δ) σ (sc Γ).
-Proof.
-  intros h. cbn in *.
-  induction h as [| Δ σ Γ d hd h0 ih]. 1: constructor.
-  cbn in *. constructor.
-  - auto.
-  - cbn. unfold id.
-    (* It seems we want something stronger *)
-Admitted. *)
-
 Instance: conversion_obligations.
 Proof.
-  (* red.
-  intuition (try (eapply scoping_subst ; eauto using cstyping_conversion_scoping)). *)
+  (* red. intuition eauto.
+  - eapply scoping_subst. 1: eassumption. *)
+    (* This is just not true. We either need to change the example or add
+      invariants *)
 Admitted.
 
 Time Sulfur Judgment typing : term → term → Prop
@@ -484,23 +474,10 @@ Notation "Γ ⊢ t : A" :=
   (typing Γ t A)
   (at level 80, t, A at next level, format "Γ  ⊢  t  :  A").
 
-(* Lemma cstyping_typing_scoping Δ Γ σ :
-  cstyping Fin.finO typing Δ σ Γ →
-  cstyping (sh := scoping_shapes) Fin.finO scoping (sc Δ) σ (sc Γ).
-Proof.
-  intros h. cbn in *.
-  induction h as [| Δ σ Γ d hd ih h0]. 1: constructor.
-  cbn in *. constructor.
-  - auto.
-  - cbn. unfold id.
-    destruct d as [m t]. cbn in *.
-    (* Might be ok *)
-Admitted. *)
-
 Instance: typing_obligations.
 Proof.
-  (* red. intuition eauto.
-  - eapply scoping_subst. 1: eauto. *)
+  (* red. intuition eauto. *)
+  (* Should work, but slow, it would be good to generate smaller obligations *)
 Admitted.
 
 (** Context formation **)
