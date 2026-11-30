@@ -8,6 +8,16 @@ DECLARE PLUGIN "rocq-sulfur.plugin"
   open Jdg_parse
 }
 
+(* Optional name in parentheses *)
+VERNAC ARGUMENT EXTEND pname
+| [ "(" ident(n) ")" ] -> { n }
+END
+
+(* Same with locations for errors *)
+VERNAC ARGUMENT EXTEND plname
+| [ "(" identref(n) ")" ] -> { n }
+END
+
 (** The optional [: Type] of a sort declaration *)
 VERNAC ARGUMENT EXTEND sort_type
 | [ ":" "Type" ] -> { () }
@@ -15,9 +25,7 @@ END
 
 (** Sort declaration *)
 VERNAC ARGUMENT EXTEND sort_decl
-| [ identref(sort) "(" identref(v) ")" sort_type_opt ] ->
-  { { sort ; var_ctor = Some v } }
-| [ identref(sort) sort_type_opt ] -> { { sort ; var_ctor = None } }
+| [ identref(sort) plname_opt(v) sort_type_opt ] -> { { sort ; var_ctor = v } }
 END
 
 (** A constructor declaration, [| app : term -> term -> term]. *)
