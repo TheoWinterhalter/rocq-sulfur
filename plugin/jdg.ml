@@ -633,12 +633,14 @@ let desc_expr (jdg : jdg) (shapes : Names.Constant.t) : Constrexpr.constr_expr =
     Cexpr.app_expl C.Jdg.jdg_desc [ Cexpr.hole ; mkIdentC sort ; shc ]
   )
 
-(** The shape of an argument type: the sort is [t_term], any other type
-  [t_base] *)
-let shape_of arg : Constrexpr.constr_expr =
+(** The shape of an argument type *)
+let rec shape_of arg : Constrexpr.constr_expr =
+  let open Constrexpr_ops in
   match arg with
   | Term -> Cexpr.gref' C.Jdg.t_term
-  | Base ty -> Constrexpr_ops.mkAppC (Cexpr.gref' C.Jdg.t_base, [ ty ])
+  | Base ty -> mkAppC (Cexpr.gref' C.Jdg.t_base, [ ty ])
+  | Option a -> mkAppC (Cexpr.gref' C.Jdg.t_option, [ shape_of a ])
+  | List a -> mkAppC (Cexpr.gref' C.Jdg.t_list, [ shape_of a ])
 
 let build_sel (s : sel list) : Constrexpr.constr_expr =
   let open Constrexpr_ops in

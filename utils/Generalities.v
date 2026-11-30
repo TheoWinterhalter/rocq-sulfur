@@ -149,3 +149,61 @@ Fixpoint napply {A B} (f : nat → A) n i : nary n A B → B :=
   | 0 => λ b, b
   | S n => λ g, napply f n (S i) (g (f i))
   end.
+
+
+(** option util *)
+
+Lemma option_map_id [A] (a : option A) :
+  option_map (λ x, x) a = a.
+Proof.
+  destruct a. all: reflexivity.
+Qed.
+
+Lemma option_map_ext [A B] (f g : A → B) a :
+  (∀ x, f x = g x) →
+  option_map f a = option_map g a.
+Proof.
+  intros h.
+  destruct a. all: cbn ; congruence.
+Qed.
+
+Lemma option_map_comp [A B C] (f : A → B) (g : B → C) a :
+  option_map g (option_map f a) = option_map (λ x, g (f x)) a.
+Proof.
+  destruct a. all: cbn ; congruence.
+Qed.
+
+Definition option_allb [A] (p : A → bool) o :=
+  match o with
+  | Some x => p x
+  | None => true
+  end.
+
+Inductive option_all [A] (P : A → Prop) : option A → Prop :=
+| option_all_some a : P a → option_all P (Some a)
+| option_all_none : option_all P None.
+
+Lemma option_map_ext_all [A B] (f g : A → B) a :
+  option_all (λ x, f x = g x) a →
+  option_map f a = option_map g a.
+Proof.
+  intros []. all: cbn. all: congruence.
+Qed.
+
+Lemma option_all_forall [A] P o :
+  @option_all A P o ↔ (∀ a, o = Some a → P a).
+Proof.
+  split.
+  - intros [] ?. all: congruence.
+  - destruct o. all: eauto using option_all.
+Qed.
+
+Lemma option_allb_forall [A] p o :
+  (@option_allb A p o = true) ↔ (∀ a, o = Some a → p a = true).
+Proof.
+  destruct o. all: cbn.
+  - split. 2: eauto.
+    intros h ? [= ->]. assumption.
+  - split. 2: auto.
+    discriminate.
+Qed.

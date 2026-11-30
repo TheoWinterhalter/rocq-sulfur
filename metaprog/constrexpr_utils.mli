@@ -43,6 +43,9 @@ val assum :
 (** [is_ident x e] tells whether [e] is the identifier [x]. *)
 val is_ident : Names.Id.t -> Constrexpr.constr_expr -> bool
 
+(** [arg_of f e] is [a] when [e] is [f a], for [f] an identifier. *)
+val arg_of : Names.Id.t -> Constrexpr.constr_expr -> Constrexpr.constr_expr option
+
 (** [arrows ty] is the domains and the codomain of [A1 → ... → An → B]:
   [->] parses as a product, [→] as the notation of [Utf8_core]. *)
 val arrows :

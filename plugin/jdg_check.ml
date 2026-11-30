@@ -32,6 +32,8 @@ type sel =
 type arg =
 | Term
 | Base of Constrexpr.constr_expr
+| Option of arg
+| List of arg
 
 type var_rule = {
   v_name : Names.Id.t option ;
@@ -169,9 +171,16 @@ let block_decl (hs : pheader list) : Constrexpr.constr_expr =
 let decl_components (d : Constrexpr.constr_expr) : Constrexpr.constr_expr list =
   if Cexpr.is_ident (Names.Id.of_string "unit") d then [] else Cexpr.products d
 
-let to_arg sort ty =
+let rec to_arg sort ty =
   if Cexpr.is_ident sort ty then Term
-  else Base ty
+  else begin
+    match Cexpr.arg_of (Names.Id.of_string "option") ty with
+    | Some a -> Option (to_arg sort a)
+    | None ->
+      match Cexpr.arg_of (Names.Id.of_string "list") ty with
+      | Some a -> List (to_arg sort a)
+      | None -> Base ty
+  end
 
 let to_args sort ty =
   let (args, st) = Cexpr.arrows ty in
