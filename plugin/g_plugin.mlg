@@ -61,7 +61,7 @@ VERNAC ARGUMENT EXTEND jdg_rule
 END
 
 VERNAC ARGUMENT EXTEND ctx_decl
-| [ "of" constr(d) ] -> { d }
+| [ "of" lconstr(d) ] -> { d }
 END
 
 VERNAC ARGUMENT EXTEND mapsto
