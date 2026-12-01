@@ -119,6 +119,7 @@ module Jdg = struct
   let obls_ok = resolve "sulfur.jdg.obls_ok"
   let shapes = resolve "sulfur.jdg.shapes"
   let jshape_of = resolve "sulfur.jdg.jshape_of"
+  let make_sel = resolve "sulfur.jdg.make_sel"
   let jdg_type = resolve "sulfur.jdg.jdg_type"
   let jidx = resolve "sulfur.jdg.jidx"
   let jdg_at = resolve "sulfur.jdg.jdg_at"

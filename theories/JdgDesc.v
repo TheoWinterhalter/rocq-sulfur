@@ -19,9 +19,19 @@ Set Default Goal Selector "!".
 
 (** Judgments and declarations are built on shapes *)
 
+Record var_desc (decl jdg : shape) := vdesc {
+  v_fun : ∀ X, tuple decl X → X → tuple jdg X ;
+  v_nat :
+    ∀ X Y f d x,
+      tuple_map jdg f (v_fun X d x) = v_fun Y (tuple_map decl f d) (f x)
+}.
+
+Arguments v_fun {decl jdg} v {X}.
+Arguments v_nat {decl jdg} v {X Y}.
+
 Record jshape (decl : shape) := jshape_of {
   js_jdg : shape ;
-  js_var : list (sel decl js_jdg)
+  js_var : list (var_desc decl js_jdg)
 }.
 
 Arguments js_jdg {decl}.
@@ -545,7 +555,7 @@ Section ConcreteJdg.
   Definition var_rule_type i vr :=
     ∀ Γ n d,
       cinctx (dmap (crename rshift)) Γ n d →
-      capply (J i Γ) (make vr d (cvar n)).
+      capply (J i Γ) (v_fun vr d (cvar n)).
 
   (** All variable rules for [i] *)
   Definition var_rules_type i :=
@@ -672,7 +682,7 @@ Section ConcreteFacts.
     λ _, Eq1Functor_tuple _.
 
   #[local] Instance Sig_IMakeJdg : IMakeJdg Idx :=
-    λ i X d x, map (λ vr, make vr d x) (sh_var i).
+    λ i X d x, map (λ vr, v_fun vr d x) (sh_var i).
 
   #[local] Instance Sig_NatMake : ∀ i : Idx, NatFromProd (make_jdg i).
   Proof.
@@ -680,7 +690,7 @@ Section ConcreteFacts.
     unfold make_jdg, Sig_IMakeJdg.
     unfold fmap, FMapComp, fmap, FMapList, Sig_FMapJdg, FMap_tuple.
     rewrite map_map. apply map_ext.
-    intros s. apply make_nat.
+    intros s. apply v_nat.
   Qed.
 
   (* Soundness of rules *)
@@ -871,7 +881,7 @@ Section ConcreteFacts.
     intros hin Γ n d h.
     unfold J. rewrite capply_curry.
     unfold Pf.
-    rewrite make_nat. rewrite rf_var.
+    rewrite v_nat. rewrite rf_var.
     eapply conv_proof_j.
     - eapply tvar.
       + eapply cinctx_inctx. eassumption.
@@ -988,7 +998,7 @@ Section ConcreteFacts.
       Forall_rec (λ i,
         Forall_rec (λ vr,
           capply (jdg_at Rs i Δ) (
-            make vr (dmap (csubstitute (λ k, σ (S k))) d) (σ 0)
+            v_fun vr (dmap (csubstitute (λ k, σ (S k))) d) (σ 0)
           )
         ) (sh_var i)
       ) (fin_all _) →
@@ -1428,7 +1438,7 @@ Section ConcreteFacts.
         + eapply in_map in hp. specialize (hpred _ hp). assumption.
       - unfold make_jdg, Sig_IMakeJdg in hin.
         rewrite in_map_iff in hin. destruct hin as (vr & <- & hin).
-        rewrite make_nat. rewrite ev_var.
+        rewrite v_nat. rewrite ev_var.
         apply var_rules_all. all: eauto using inctx_cinctx.
     Qed.
 
@@ -1519,7 +1529,7 @@ Section ConcreteFacts.
         specialize hd with (1 := hin).
         apply hs in hd.
         unfold J in hd. rewrite capply_curry in hd.
-        unfold Pf in hd. rewrite make_nat, rf_subst_tuple in hd.
+        unfold Pf in hd. rewrite v_nat, rf_subst_tuple in hd.
         exact hd.
     Qed.
 
@@ -1538,7 +1548,7 @@ Section ConcreteFacts.
         apply hcomplete in hd.
         unfold fmap, Sig_FMapDecl, FMap_tuple in hd.
         unfold make_jdg, Sig_IMakeJdg in hd.
-        rewrite make_nat in hd. rewrite tuple_map_comp in hd.
+        rewrite v_nat in hd. rewrite tuple_map_comp in hd.
         rewrite tuple_map_comp. erewrite tuple_map_ext. 1: apply hd.
         intro t. rewrite ev_substitute. apply csubstitute_ext.
         intro k. reflexivity.
@@ -1629,3 +1639,13 @@ Ltac wf_desc_tac :=
 (** Start proving [facts] *)
 Ltac facts_tac :=
   constructor ; [ wf_desc_tac | split_conj | split_conj | ].
+
+(** Temporary for plugin compat *)
+
+#[refine]
+Definition make_sel {decl jdg} (s : sel decl jdg) : var_desc decl jdg := {|
+  v_fun := λ X, make s
+|}.
+Proof.
+  apply make_nat.
+Defined.

@@ -121,6 +121,7 @@ Register JdgDesc.obligations as sulfur.jdg.obligations.
 Register JdgDesc.obls_ok as sulfur.jdg.obls_ok.
 Register JdgDesc.shapes as sulfur.jdg.shapes.
 Register JdgDesc.jshape_of as sulfur.jdg.jshape_of.
+Register JdgDesc.make_sel as sulfur.jdg.make_sel.
 Register JdgDesc.jdg_type as sulfur.jdg.jdg_type.
 Register JdgDesc.Idx as sulfur.jdg.jidx.
 Register JdgDesc.jdg_at as sulfur.jdg.jdg_at.

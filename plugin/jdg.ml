@@ -641,7 +641,7 @@ let rec shape_of arg : Constrexpr.constr_expr =
   | Base ty -> mkAppC (Cexpr.gref' C.Jdg.t_base, [ ty ])
   | Func (f, a) -> mkAppC (Cexpr.gref' C.Jdg.t_func, [ f ; shape_of a ])
 
-let build_sel (s : sel list) : Constrexpr.constr_expr =
+let build_vdesc (s : sel list) : Constrexpr.constr_expr =
   let open Constrexpr_ops in
   let pos k = ce_iter k (Cexpr.gref' C.Jdg.posS) (Cexpr.gref' C.Jdg.pos0) in
   let mk a s =
@@ -649,7 +649,8 @@ let build_sel (s : sel list) : Constrexpr.constr_expr =
     | SelVar -> mkAppC (Cexpr.gref' C.Jdg.sel_var, [ s ])
     | SelPos k -> mkAppC (Cexpr.gref' C.Jdg.sel_pos, [ pos k ; s ])
   in
-  List.fold_right mk s (Cexpr.gref' C.Jdg.sel_nil)
+  let sel = List.fold_right mk s (Cexpr.gref' C.Jdg.sel_nil) in
+  mkAppC (Cexpr.gref' C.Jdg.make_sel, [ sel ])
 
 (** The shapes of the headers, as the Gallina expression
   [shapes [d] [jshape_of [a1 ; ... ; am] (sel of the variable rule) ; ...]]:
@@ -663,8 +664,10 @@ let shapes_expr (jdg : jdg) : Constrexpr.constr_expr =
     let jsh =
       Cexpr.list (List.map shape_of sj.sj_args)
     in
-    let sels = Cexpr.list (List.map (fun vr -> build_sel vr.v_sel) sj.sj_vrs) in
-    mkAppC (Cexpr.gref' C.Jdg.jshape_of, [ Cexpr.hole ; jsh ; sels ])
+    let vdesc =
+      Cexpr.list (List.map (fun vr -> build_vdesc vr.v_sel) sj.sj_vrs)
+    in
+    mkAppC (Cexpr.gref' C.Jdg.jshape_of, [ Cexpr.hole ; jsh ; vdesc ])
   in
   let shapes = List.map jshape jdg.j_jdgs in
   mkAppC (Cexpr.gref' C.Jdg.shapes, [ dsh ; Cexpr.list shapes ])
