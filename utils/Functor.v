@@ -1,11 +1,14 @@
-From SulfurUtils Require Import Generalities.
-From Stdlib Require Import Utf8 List.
+From SulfurUtils Require Import Generalities Copies.
+From Stdlib Require Import Utf8 List Bool.
 Import ListNotations.
 
+Set Universe Polymorphism.
 Set Default Goal Selector "!".
 
 (* This files defines utils about functors *)
-Class FMap (F : Type → Type) := fmap : forall {X Y : Type}, (X → Y) → (F X → F Y).
+Class FMap (F : Type → Type) :=
+  fmap : ∀ {X Y : Type}, (X → Y) → (F X → F Y).
+
 Arguments fmap (F) {_ _ _}.
 
 Class Functor (F : Type → Type) `{FMap F} := {
@@ -17,23 +20,36 @@ Class Functor (F : Type → Type) `{FMap F} := {
 }.
 
 Class Eq1Functor (F : Type → Type) `{FMap F} := {
-  is_func :: Functor F;
+  is_func :: Functor F ;
   rew_eq1 {X Y} :: Proper (@eq1 X Y ==> eq1) (fmap F)
 }.
 
-(** Examples of functors **)
-(* Identity functor *)
-#[export] Instance FMapId : FMap (fun X : Type => X) :=
+(** Functors with membership predicates *)
+Class MemFunctor (F : Type → Type) := {
+  mem_fmap :: FMap F ;
+  mem_functor :: Eq1Functor F ;
+  mem : ∀ {X}, X → F X → Prop ;
+  allb : ∀ {X}, (X → bool) → F X → bool ;
+  allb_forall :
+    ∀ X p (x : F X), allb p x = true ↔ (∀ y, mem y x → p y = true) ;
+  fmap_ext_mem :
+    ∀ X Y (f g : X → Y) x, (∀ y, mem y x → f y = g y) → fmap F f x = fmap F g x
+}.
+
+(** Examples of functors (some using copies) *)
+
+(** Identity functor *)
+#[export] Instance FMapId : FMap (λ (X : Type), X) :=
   λ _ _ f, f.
 
-#[export] Instance FId : Eq1Functor (fun X => X).
+#[export] Instance FId : Eq1Functor (λ X, X).
 Proof.
   constructor.
   - constructor. all: cbv. all: auto.
   - cbv. auto.
 Qed.
 
-(* Constant functor *)
+(** Constant functor *)
 #[export] Instance FMapConst (C : Type) : FMap (λ _, C) :=
   λ _ _ _ c, c.
 
@@ -44,7 +60,7 @@ Proof.
   - cbv. auto.
 Qed.
 
-(* Composition of functors *)
+(** Composition of functors *)
 #[export] Instance FMapComp {F G} `{Functor F} `{Functor G} :
   FMap (λ X, F (G X)) :=
   λ X Y f x, fmap F (fmap G f) x.
@@ -80,18 +96,48 @@ Class NatFromProd {F G H : Type → Type}
   a natural transformation and say that this is a particular case?
 *)
 
-(* Lists *)
-#[export] Instance FMapList : FMap list := map.
+(** Lists *)
+#[export] Instance FMapList : FMap list := lmap.
 #[export] Instance Flist : Eq1Functor list.
 Proof.
   constructor. 1: constructor.
-  all: cbv - [ List.map ].
+  all: cbv - [ lmap ].
   - apply map_id.
   - apply map_map.
   - apply map_ext.
 Qed.
 
-(* Product of functors *)
+#[export, refine]
+Instance MemFunctorList : MemFunctor list := {
+  mem := lin ;
+  allb := lforallb
+}.
+Proof.
+  - apply forallb_forall.
+  - intros. apply map_ext_Forall. rewrite Forall_forall. assumption.
+Defined.
+
+#[export] Instance FMapOption : FMap option := omap.
+#[export] Instance FOption : Eq1Functor option.
+Proof.
+  constructor. 1: constructor.
+  all: cbv - [ omap ].
+  - apply option_map_id.
+  - apply option_map_comp.
+  - intros. apply option_map_ext. assumption.
+Qed.
+
+#[export, refine]
+Instance MemFunctorOption : MemFunctor option := {
+  mem := λ X y o, o = Some y ;
+  allb := oallb
+}.
+Proof.
+  - apply option_allb_forall.
+  - intros. apply option_map_ext_all. rewrite option_all_forall. assumption.
+Defined.
+
+(** Product of functors *)
 #[export] Instance FMapProd F G `{FMap F} `{FMap G} :
   FMap (λ X, (F X * G X)%type) :=
   λ X Y (f : X → Y) '(xf, xg), (fmap F f xf, fmap G f xg).
@@ -112,31 +158,3 @@ Proof.
   unfold fmap, FMapProd.
   f_equal. all: apply rew_eq1. all: assumption.
 Qed.
-
-(* Sanity check *)
-Goal Eq1Functor (λ X, (X * nat * X)%type).
-Proof.
-  typeclasses eauto.
-Qed.
-
-
-(** Lifting of a predicate to a functor **)
-(* Class Lift (F : Type → Type) := lift : forall X, (X → Prop) → (F X → Prop).
-Arguments lift (F) {_ _}.
-
-(* We will see what axioms we need *)
-Class Predicator (F : Type → Type) `{Lift F}
-:= {}.
-
-#[export] Instance LiftList : Lift list := Forall.
-#[export] Instance PList : Predicator list.
-Qed.
-
-#[export] Instance LiftId : Lift (fun X => X) := fun _ P => P.
-#[export] Instance PId : Predicator (fun X => X).
-Qed.
-
-#[export] Instance LiftProd F G `{Lift F} `{Lift G} : Lift (fun X => (F X * G X)%type) :=
-fun _ P '(xf, xg) => (lift F P xf) /\ (lift G P xg).
-#[export] Instance PProd F G `{Predicator F} `{Predicator G} : Predicator (fun X => (F X * G X)%type).
-Qed. *)

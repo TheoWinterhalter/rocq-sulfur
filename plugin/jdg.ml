@@ -639,8 +639,7 @@ let rec shape_of arg : Constrexpr.constr_expr =
   match arg with
   | Term -> Cexpr.gref' C.Jdg.t_term
   | Base ty -> mkAppC (Cexpr.gref' C.Jdg.t_base, [ ty ])
-  | Option a -> mkAppC (Cexpr.gref' C.Jdg.t_option, [ shape_of a ])
-  | List a -> mkAppC (Cexpr.gref' C.Jdg.t_list, [ shape_of a ])
+  | Func (f, a) -> mkAppC (Cexpr.gref' C.Jdg.t_func, [ f ; shape_of a ])
 
 let build_sel (s : sel list) : Constrexpr.constr_expr =
   let open Constrexpr_ops in

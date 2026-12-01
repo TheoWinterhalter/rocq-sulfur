@@ -32,8 +32,7 @@ type sel =
 type arg =
 | Term
 | Base of Constrexpr.constr_expr
-| Option of arg
-| List of arg
+| Func of Constrexpr.constr_expr * arg
 
 type var_rule = {
   v_name : Names.Id.t option ;
@@ -172,14 +171,29 @@ let decl_components (d : Constrexpr.constr_expr) : Constrexpr.constr_expr list =
   if Cexpr.is_ident (Names.Id.of_string "unit") d then [] else Cexpr.products d
 
 let rec to_arg sort ty =
+  let mentions_sort = Constrexpr_ops.occur_var_constr_expr sort in
   if Cexpr.is_ident sort ty then Term
+  else if not (mentions_sort ty) then Base ty
   else begin
-    match Cexpr.arg_of (Names.Id.of_string "option") ty with
-    | Some a -> Option (to_arg sort a)
-    | None ->
-      match Cexpr.arg_of (Names.Id.of_string "list") ty with
-      | Some a -> List (to_arg sort a)
-      | None -> Base ty
+    match ty.CAst.v with
+    | Constrexpr.CApp (f, args) ->
+      let (a, _), init = CList.sep_last args in
+      let head =
+        match init with
+        | [] -> f
+        | _ -> CAst.make ?loc:ty.CAst.loc (Constrexpr.CApp (f, init))
+      in
+      if mentions_sort head then
+        Log.error ?loc:ty.CAst.loc
+          "Sulfur Judgment: only the last argument of a functor may mention \
+           the sort %s."
+          (Names.Id.to_string sort) ;
+      Func (head, to_arg sort a)
+    | _ ->
+      Log.error ?loc:ty.CAst.loc
+        "Sulfur Judgment: an argument type is the sort %s, a type not \
+         mentioning it, or a functor applied to such a type."
+        (Names.Id.to_string sort)
   end
 
 let to_args sort ty =
