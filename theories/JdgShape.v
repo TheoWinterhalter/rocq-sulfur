@@ -13,8 +13,6 @@ Import ListNotations.
 
 Set Default Goal Selector "!".
 
-(* Arguments allb F {_ X}. *)
-
 (** Shapes as tuples of terms and base types *)
 
 Inductive type :=
