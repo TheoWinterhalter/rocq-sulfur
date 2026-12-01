@@ -6,21 +6,88 @@
 
   This is a bit silly, so maybe there is way to do this better?
 
+  We also use universe level polymorphism on some of them to fix some issues.
+
 *)
 
 From Stdlib Require Import Utf8 Nat Bool List.
 Import ListNotations.
 
-Section Lists.
+Set Universe Polymorphism.
+
+Section PolyLists.
 
   Context [A B : Type].
-  Context (f : A → B).
+  Context (f : A → B) (p : A → bool).
 
   Fixpoint lmap (l : list A) : list B :=
     match l with
     | [] => []
     | x :: l => f x :: lmap l
     end.
+
+  Fixpoint lforallb (l : list A) : bool :=
+    match l with
+    | [] => true
+    | x :: l => p x && lforallb l
+    end.
+
+  Fixpoint lin (a : A) (l : list A) : Prop :=
+    match l with
+    | [] => False
+    | x :: l => x = a ∨ lin a l
+    end.
+
+End PolyLists.
+
+Lemma lmap_map [A B] (f : A → B) l :
+  lmap f l = map f l.
+Proof.
+  reflexivity.
+Qed.
+
+Lemma lforallb_forallb [A] (p : A → bool) l :
+  lforallb p l = forallb p l.
+Proof.
+  reflexivity.
+Qed.
+
+Lemma lin_In [A] (a : A) l :
+  lin a l ↔ In a l.
+Proof.
+  reflexivity.
+Qed.
+
+Section PolyOptions.
+
+  Context [A B : Type].
+  Context (f : A → B) (p : A → bool).
+
+  Definition omap (o : option A) : option B :=
+    match o with
+    | Some a => Some (f a)
+    | None => None
+    end.
+
+  Definition oallb (o : option A) : bool :=
+    match o with
+    | Some a => p a
+    | None => true
+    end.
+
+End PolyOptions.
+
+Lemma omap_option_map [A B] (f : A → B) o :
+  omap f o = option_map f o.
+Proof.
+  reflexivity.
+Qed.
+
+Unset Universe Polymorphism.
+
+Section Lists.
+
+  Context [A B : Type].
 
   Fixpoint llength (l : list A) : nat :=
     match l with
@@ -75,12 +142,6 @@ Notation "a ++' b" :=
   (lapp a b)
   (at level 60, b at next level, right associativity).
 
-Lemma lmap_map :
-  lmap = map.
-Proof.
-  reflexivity.
-Qed.
-
 Lemma llength_length :
   llength = length.
 Proof.
@@ -119,25 +180,6 @@ Qed.
 
 Lemma lnth_error_def :
   lnth_error = nth_error.
-Proof.
-  reflexivity.
-Qed.
-
-Section Options.
-
-  Context [A B : Type].
-  Context (f : A → B).
-
-  Definition omap (o : option A) : option B :=
-    match o with
-    | Some a => Some (f a)
-    | None => None
-    end.
-
-End Options.
-
-Lemma omap_option_map :
-  omap = option_map.
 Proof.
   reflexivity.
 Qed.

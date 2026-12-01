@@ -1477,7 +1477,7 @@ Section ConcreteFacts.
     ev_vs ar nt (λ k s, substitute (up_substs s σ) (me k s)) =
     subst_vals ar nt (λ i, ceval (σ i)) (ev_vs ar nt me).
   Proof.
-    unfold subst_vals, ev_vs. rewrite lmap_map.
+    unfold subst_vals, ev_vs. rewrite lmap_map at 1.
     apply map_ext_in. intros k hk. rewrite in_seq in hk.
     unfold nvar. rewrite nth_map_seq. 2: lia.
     rewrite ev_substitute. apply csubstitute_ext.
