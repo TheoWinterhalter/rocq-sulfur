@@ -1620,26 +1620,6 @@ Section ConcreteFacts.
 
 End ConcreteFacts.
 
-(** Tactics for the plugin *)
-
-(** Split a conjunction *)
-Ltac split_conj :=
-  hnf ;
-  lazymatch goal with
-  | |- True => exact I
-  | |- _ ∧ _ => refine (conj _ _) ; split_conj
-  | |- _ => idtac
-  end.
-
-(** Prove [wf_desc] and [obls_ok] *)
-Ltac wf_desc_tac :=
-  split_conj ;
-  intro ; exact_no_check (@eq_refl bool true).
-
-(** Start proving [facts] *)
-Ltac facts_tac :=
-  constructor ; [ wf_desc_tac | split_conj | split_conj | ].
-
 (** Temporary for plugin compat *)
 
 #[refine]

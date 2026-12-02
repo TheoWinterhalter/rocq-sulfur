@@ -348,7 +348,7 @@ let facts_lemma (d : desc) (f : family) : Names.Constant.t =
   let leaves = vars @ rules @ [ induction_scheme d f ] in
   lemma (shared d "_facts") (stmt d f C.Jdg.facts) (
     Tacticals.tclTHEN
-      (run_ltac "JdgDesc" "facts_tac" [])
+      (run_ltac "JdgTac" "facts_tac" [])
       (dispatch (fun k -> Tactics.exact_no_check (List.nth leaves k)))
   )
 
@@ -434,7 +434,7 @@ let subst_lemmas (d : desc) (f : family) ~facts : unit =
     lemma (shared d "_obls_wf")
       (ret (apps (mkglob' C.Jdg.obls_ok)
         [| d.d_sg ; d.d_ty ; d.d_sh ; d.d_term ; obs |]))
-      (run_ltac "JdgDesc" "wf_desc_tac" [])
+      (run_ltac "JdgTac" "wf_desc_tac" [])
   in
   let cls = obligations_class d f o in
   let stmt k =

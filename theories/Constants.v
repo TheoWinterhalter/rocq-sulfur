@@ -2,7 +2,7 @@
     Constants are accessed in the plugin from [plugin/constants.ml]. *)
 
 From Sulfur Require Import Prelude Sig Renamings.
-From Sulfur Require ParamSyntax ConcreteSyntax JdgDesc JdgShape.
+From Sulfur Require ParamSyntax ConcreteSyntax JdgDesc JdgShape JdgTac.
 
 (*********************************************************************************)
 (** *** Basic constants. *)
