@@ -424,9 +424,19 @@ let obligations_class (d : desc) (f : family) (o : obligations) :
     Some cls
   end
 
-(** [R_obls_wf] checks the list of obligations by computation, then
-  [R_subst : ∀ {H : R_obligations}, preserve_subst_jdg Rs i] for every
-  judgment, which finds the instance by resolution. *)
+(** The naturality condition of the variable rules (if any) *)
+let naturality_class (d : desc) (f : family) : Names.Constant.t option =
+  if List.for_all CList.is_empty d.d_vars then None
+  else begin
+    let cls =
+      def (shared d "_natural") @@
+      reduce f.f_transparent (app (mkglob' C.Jdg.natural_desc) d.d_sh)
+    in
+    Record.declare_existing_class (Names.GlobRef.ConstRef cls) ;
+    Some cls
+  end
+
+(** Substitution lemma (quantified over obligations and naturality) *)
 let subst_lemmas (d : desc) (f : family) ~facts : unit =
   let o = obligations d in
   let obs = mkconst (def (shared d "_obls") (ret o.o_term)) in
@@ -436,7 +446,18 @@ let subst_lemmas (d : desc) (f : family) ~facts : unit =
         [| d.d_sg ; d.d_ty ; d.d_sh ; d.d_term ; obs |]))
       (run_ltac "JdgTac" "wf_desc_tac" [])
   in
-  let cls = obligations_class d f o in
+  let natural = naturality_class d f in
+  let obls = obligations_class d f o in
+  let prod_class x cls t =
+    match cls with
+    | None -> t
+    | Some c -> prod x (mkconst c) (fun _ -> t)
+  in
+  let with_class x cls body =
+    match cls with
+    | None -> body (mkglob (Rocqlib.lib_ref "core.True.I"))
+    | Some c -> lambda x (mkconst c) (fun h -> body (EConstr.mkVar h))
+  in
   let stmt k =
     let* cs_const = head_const d.d_cs in
     let extra =
@@ -444,35 +465,37 @@ let subst_lemmas (d : desc) (f : family) ~facts : unit =
         (List.map (fun g -> const_of_ref (Lazy.force g))
           [ C.Jdg.preserve_subst_jdg ; C.CS.csubstitute ])
     in
-    reduce (extra @ f.f_transparent)
-      (apps (jdg d C.Jdg.preserve_subst_jdg) [| f.f_rs ; idx d k |])
+    let* concl =
+      reduce (extra @ f.f_transparent) @@
+      apps (jdg d C.Jdg.preserve_subst_jdg) [| f.f_rs ; idx d k |]
+    in
+    prod_class "hnat" natural (prod_class "hobl" obls (ret concl))
   in
-  let proof h k =
-    apps (jdg d C.Jdg.gen_preserve_subst) [|
-      d.d_term ; d.d_cl ; f.f_rs ; mkconst facts ; obs ;
-      mkconst ok ; h ; idx d k
-    |]
+  let proof k =
+    with_class "hnat" natural @@ fun hnat ->
+    with_class "hobl" obls @@ fun hobl ->
+    ret (apps (jdg d C.Jdg.gen_preserve_subst) [|
+      d.d_term ; hnat ; d.d_cl ; f.f_rs ; mkconst facts ; obs ; mkconst ok ;
+      hobl ; idx d k
+    |])
+  in
+  let implicits =
+    List.filter_map (fun (x, cls) ->
+      Option.map (fun _ ->
+        CAst.make (Some (Names.Name (Names.Id.of_string x), true))
+      ) cls
+    ) [ ("hnat", natural) ; ("hobl", obls) ]
   in
   List.iteri (fun k name ->
     let name = Names.Id.to_string name ^ "_subst" in
-    match cls with
-    | None ->
-      ignore @@
-      lemma name (stmt k) (
-        Tactics.exact_no_check @@
-        proof (mkglob (Rocqlib.lib_ref "core.True.I")) k
-      )
-    | Some cls ->
-      let subst =
-        lemma name
-          (let* concl = stmt k in
-            prod "H" (mkconst cls) (fun _ -> ret concl))
-          (Tactics.exact_no_check
-            (monad_run (lambda "H" (mkconst cls) (fun h ->
-              ret (proof (EConstr.mkVar h) k)))))
-      in
-      Impargs.declare_manual_implicits false (Names.GlobRef.ConstRef subst)
-        [ CAst.make (Some (Names.Name (Names.Id.of_string "H"), true)) ]
+    let subst =
+      lemma name (stmt k) (Tactics.exact_no_check (monad_run (proof k)))
+    in
+    if implicits <> [] then
+      Impargs.declare_manual_implicits
+        false
+        (Names.GlobRef.ConstRef subst)
+        implicits
   ) d.d_names
 
 (** The judgments of [blocks], described by [desc]: the inductives, then the

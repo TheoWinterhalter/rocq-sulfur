@@ -116,6 +116,7 @@ module Jdg = struct
   let ob = resolve "sulfur.jdg.ob"
   let ob_pred = resolve "sulfur.jdg.ob_pred"
   let obligations = resolve "sulfur.jdg.obligations"
+  let natural_desc = resolve "sulfur.jdg.natural_desc"
   let obls_ok = resolve "sulfur.jdg.obls_ok"
   let shapes = resolve "sulfur.jdg.shapes"
   let jshape_of = resolve "sulfur.jdg.jshape_of"

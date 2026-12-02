@@ -1,7 +1,7 @@
 (** This file defines fixed length vectors [vec T n], encoded using
     an indexed inductive type (as opposed to a list with a proof for the length). *)
 
-From Stdlib Require Import Utf8 Relations Morphisms.
+From Stdlib Require Import Utf8 Relations Morphisms List.
 From Equations Require Import Equations.
 From SulfurUtils Require Import Fin Copies.
 
@@ -118,6 +118,13 @@ Qed.
 
 Lemma list_vec_inv {T} (x : list T) : list_of_vec (vec_of_list x) = x.
 Proof. induction x ; [reflexivity | cbn ; now f_equal]. Qed.
+
+Lemma in_vec_nth {T n} (xs : vec T n) i :
+  In (vec_nth xs i) (list_of_vec xs).
+Proof.
+  induction xs as [| n x xs ih]. 1: depelim i.
+  depelim i. all: simp vec_nth. all: cbn. all: auto.
+Qed.
 
 (*********************************************************************************)
 (** *** Setoid rewrite support. *)

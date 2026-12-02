@@ -38,6 +38,12 @@ Section PolyLists.
     | x :: l => x = a ∨ lin a l
     end.
 
+  Fixpoint lfilter (l : list A) : list A :=
+    match l with
+    | [] => []
+    | x :: l => if p x then x :: lfilter l else lfilter l
+    end.
+
 End PolyLists.
 
 Lemma lmap_map [A B] (f : A → B) l :
@@ -54,6 +60,12 @@ Qed.
 
 Lemma lin_In [A] (a : A) l :
   lin a l ↔ In a l.
+Proof.
+  reflexivity.
+Qed.
+
+Lemma lfilter_filter [A] (p : A → bool) l :
+  lfilter p l = filter p l.
 Proof.
   reflexivity.
 Qed.
@@ -81,6 +93,14 @@ Lemma omap_option_map [A B] (f : A → B) o :
   omap f o = option_map f o.
 Proof.
   reflexivity.
+Qed.
+
+Lemma omap_some [A B] (f : A → B) o b :
+  omap f o = Some b →
+  ∃ a, o = Some a ∧ b = f a.
+Proof.
+  destruct o as [a |]. 2: discriminate.
+  intros [= <-]. eauto.
 Qed.
 
 Unset Universe Polymorphism.

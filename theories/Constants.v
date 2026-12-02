@@ -118,6 +118,7 @@ Register JdgDesc.cup_subst as sulfur.jdg.cup_subst.
 Register JdgDesc.ob as sulfur.jdg.ob.
 Register JdgDesc.ob_pred as sulfur.jdg.ob_pred.
 Register JdgDesc.obligations as sulfur.jdg.obligations.
+Register JdgDesc.natural_desc as sulfur.jdg.natural_desc.
 Register JdgDesc.obls_ok as sulfur.jdg.obls_ok.
 Register JdgDesc.shapes as sulfur.jdg.shapes.
 Register JdgDesc.jshape_of as sulfur.jdg.jshape_of.

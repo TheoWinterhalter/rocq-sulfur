@@ -26,6 +26,25 @@ Proof.
     + cbn in h. inversion hF. eauto.
 Qed.
 
+Lemma Forall_filter [A : Type] P (p : A → bool) l :
+  Forall P (filter p l) ↔ Forall (λ x, p x = true → P x) l.
+Proof.
+  induction l as [| a l ih].
+  - cbn. rewrite !Forall_nil_iff. reflexivity.
+  - cbn. rewrite Forall_cons_iff.
+    destruct (p a).
+    + rewrite Forall_cons_iff. firstorder.
+    + firstorder discriminate.
+Qed.
+
+Lemma Forall_ext [A : Type] (P Q : A → Prop) l :
+  (∀ x, P x ↔ Q x) →
+  Forall P l ↔ Forall Q l.
+Proof.
+  intros h.
+  split. all: apply Forall_impl. all: firstorder.
+Qed.
+
 Lemma nth_map_seq {X} (f : nat → X) n k d :
   k < n →
   nth k (map f (seq 0 n)) d = f k.
@@ -206,4 +225,91 @@ Proof.
     intros h ? [= ->]. assumption.
   - split. 2: auto.
     discriminate.
+Qed.
+
+Definition option_all_rec [A] (P : A → Prop) (o : option A) : Prop :=
+  match o with
+  | Some a => P a
+  | None => True
+  end.
+
+Lemma option_all_rec_iff [A] P o :
+  @option_all_rec A P o ↔ option_all P o.
+Proof.
+  destruct o as [a |]. all: cbn.
+  2: intuition eauto using option_all.
+  split. 1: eauto using option_all.
+  intros h. inversion h. assumption.
+Qed.
+
+(* In OCaml this is called [filter_map], a name already taken by a lemma *)
+Fixpoint map_opt [A B] (f : A → option B) (l : list A) : list B :=
+  match l with
+  | a :: l =>
+    match f a with
+    | Some b => b :: map_opt f l
+    | None => map_opt f l
+    end
+  | [] => []
+  end.
+
+Lemma map_map_opt [A B C] f g l :
+  @map B C f (map_opt (A := A) g l) = map_opt (λ a, option_map f (g a)) l.
+Proof.
+  induction l as [| a l ih].
+  - reflexivity.
+  - cbn. destruct (g a).
+    + cbn. congruence.
+    + cbn. eauto.
+Qed.
+
+Lemma map_opt_ext [A B] (f g : A → option B) l :
+  (∀ x, f x = g x) →
+  map_opt f l = map_opt g l.
+Proof.
+  intros e.
+  induction l as [| a l ih].
+  - reflexivity.
+  - cbn. rewrite e. destruct (g a).
+    + cbn. congruence.
+    + cbn. eauto.
+Qed.
+
+Lemma map_opt_ext_all [A B] (f g : A → option B) l :
+  Forall (λ x, f x = g x) l →
+  map_opt f l = map_opt g l.
+Proof.
+  intros h.
+  induction h as [| a l ha hl ih].
+  - reflexivity.
+  - cbn. rewrite ha. destruct (g a).
+    + congruence.
+    + eauto.
+Qed.
+
+Lemma in_map_opt [A B] f l a b :
+  In a l →
+  f a = Some b →
+  In b (@map_opt A B f l).
+Proof.
+  intros hin e.
+  induction l as [| x l ih]. 1: contradiction.
+  cbn in *. destruct hin as [-> | hin].
+  - rewrite e. cbn. auto.
+  - destruct (f x). all: cbn. all: eauto.
+Qed.
+
+Lemma in_map_opt_iff [A B] f l b :
+  In b (@map_opt A B f l) ↔ ∃ a, f a = Some b ∧ In a l.
+Proof.
+  induction l as [| x l ih].
+  - cbn. firstorder eauto.
+  - cbn. destruct (f x) as [y |] eqn: e.
+    + cbn. split.
+      * intros [-> | hin]. all: firstorder.
+      * intros (a & ea & [-> | hin]). 2: firstorder.
+        left. congruence.
+    + split. 1: firstorder.
+      intros (a & ea & [-> | hin]). 2: firstorder.
+      congruence.
 Qed.
