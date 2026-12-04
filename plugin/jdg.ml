@@ -433,6 +433,23 @@ let naturality_class (d : desc) (f : family) : Names.Constant.t option =
       reduce f.f_transparent (app (mkglob' C.Jdg.natural_desc) d.d_sh)
     in
     Record.declare_existing_class (Names.GlobRef.ConstRef cls) ;
+    let inst =
+      try
+        Some (
+          lemma (shared d "_natural_inst") (ret (mkconst cls)) @@
+          run_ltac "JdgTac" "natural_tac" []
+        )
+      with e when CErrors.noncritical e -> None
+    in
+    begin match inst with
+    | Some inst -> declare_instance inst
+    | None ->
+      Flags.if_verbose Feedback.msg_info Pp.(
+        str "Obligation of " ++ str (shared d "_subst") ++ str ": " ++
+        Printer.pr_global (Names.GlobRef.ConstRef cls) ++
+        str ", please provide an instance of it."
+      )
+    end ;
     Some cls
   end
 
