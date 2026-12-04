@@ -193,3 +193,8 @@ Instance: scoping_obligations.
 Proof.
   red. intuition auto.
 Qed.
+
+Instance: scoping_natural.
+Proof.
+  red. reflexivity.
+Qed.

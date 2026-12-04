@@ -22,3 +22,8 @@ Sulfur Judgment typing : term → term → Prop
     typing t (tarr A B) ;
     typing u A
     ⟹ typing (tapp t u) B.
+
+Instance: typing_natural.
+Proof.
+  red. reflexivity.
+Qed.

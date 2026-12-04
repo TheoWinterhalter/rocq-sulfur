@@ -348,7 +348,7 @@ let facts_lemma (d : desc) (f : family) : Names.Constant.t =
   let leaves = vars @ rules @ [ induction_scheme d f ] in
   lemma (shared d "_facts") (stmt d f C.Jdg.facts) (
     Tacticals.tclTHEN
-      (run_ltac "JdgDesc" "facts_tac" [])
+      (run_ltac "JdgTac" "facts_tac" [])
       (dispatch (fun k -> Tactics.exact_no_check (List.nth leaves k)))
   )
 
@@ -424,9 +424,19 @@ let obligations_class (d : desc) (f : family) (o : obligations) :
     Some cls
   end
 
-(** [R_obls_wf] checks the list of obligations by computation, then
-  [R_subst : ∀ {H : R_obligations}, preserve_subst_jdg Rs i] for every
-  judgment, which finds the instance by resolution. *)
+(** The naturality condition of the variable rules (if any) *)
+let naturality_class (d : desc) (f : family) : Names.Constant.t option =
+  if List.for_all CList.is_empty d.d_vars then None
+  else begin
+    let cls =
+      def (shared d "_natural") @@
+      reduce f.f_transparent (app (mkglob' C.Jdg.natural_desc) d.d_sh)
+    in
+    Record.declare_existing_class (Names.GlobRef.ConstRef cls) ;
+    Some cls
+  end
+
+(** Substitution lemma (quantified over obligations and naturality) *)
 let subst_lemmas (d : desc) (f : family) ~facts : unit =
   let o = obligations d in
   let obs = mkconst (def (shared d "_obls") (ret o.o_term)) in
@@ -434,9 +444,20 @@ let subst_lemmas (d : desc) (f : family) ~facts : unit =
     lemma (shared d "_obls_wf")
       (ret (apps (mkglob' C.Jdg.obls_ok)
         [| d.d_sg ; d.d_ty ; d.d_sh ; d.d_term ; obs |]))
-      (run_ltac "JdgDesc" "wf_desc_tac" [])
+      (run_ltac "JdgTac" "wf_desc_tac" [])
   in
-  let cls = obligations_class d f o in
+  let natural = naturality_class d f in
+  let obls = obligations_class d f o in
+  let prod_class x cls t =
+    match cls with
+    | None -> t
+    | Some c -> prod x (mkconst c) (fun _ -> t)
+  in
+  let with_class x cls body =
+    match cls with
+    | None -> body (mkglob (Rocqlib.lib_ref "core.True.I"))
+    | Some c -> lambda x (mkconst c) (fun h -> body (EConstr.mkVar h))
+  in
   let stmt k =
     let* cs_const = head_const d.d_cs in
     let extra =
@@ -444,35 +465,37 @@ let subst_lemmas (d : desc) (f : family) ~facts : unit =
         (List.map (fun g -> const_of_ref (Lazy.force g))
           [ C.Jdg.preserve_subst_jdg ; C.CS.csubstitute ])
     in
-    reduce (extra @ f.f_transparent)
-      (apps (jdg d C.Jdg.preserve_subst_jdg) [| f.f_rs ; idx d k |])
+    let* concl =
+      reduce (extra @ f.f_transparent) @@
+      apps (jdg d C.Jdg.preserve_subst_jdg) [| f.f_rs ; idx d k |]
+    in
+    prod_class "hnat" natural (prod_class "hobl" obls (ret concl))
   in
-  let proof h k =
-    apps (jdg d C.Jdg.gen_preserve_subst) [|
-      d.d_term ; d.d_cl ; f.f_rs ; mkconst facts ; obs ;
-      mkconst ok ; h ; idx d k
-    |]
+  let proof k =
+    with_class "hnat" natural @@ fun hnat ->
+    with_class "hobl" obls @@ fun hobl ->
+    ret (apps (jdg d C.Jdg.gen_preserve_subst) [|
+      d.d_term ; hnat ; d.d_cl ; f.f_rs ; mkconst facts ; obs ; mkconst ok ;
+      hobl ; idx d k
+    |])
+  in
+  let implicits =
+    List.filter_map (fun (x, cls) ->
+      Option.map (fun _ ->
+        CAst.make (Some (Names.Name (Names.Id.of_string x), true))
+      ) cls
+    ) [ ("hnat", natural) ; ("hobl", obls) ]
   in
   List.iteri (fun k name ->
     let name = Names.Id.to_string name ^ "_subst" in
-    match cls with
-    | None ->
-      ignore @@
-      lemma name (stmt k) (
-        Tactics.exact_no_check @@
-        proof (mkglob (Rocqlib.lib_ref "core.True.I")) k
-      )
-    | Some cls ->
-      let subst =
-        lemma name
-          (let* concl = stmt k in
-            prod "H" (mkconst cls) (fun _ -> ret concl))
-          (Tactics.exact_no_check
-            (monad_run (lambda "H" (mkconst cls) (fun h ->
-              ret (proof (EConstr.mkVar h) k)))))
-      in
-      Impargs.declare_manual_implicits false (Names.GlobRef.ConstRef subst)
-        [ CAst.make (Some (Names.Name (Names.Id.of_string "H"), true)) ]
+    let subst =
+      lemma name (stmt k) (Tactics.exact_no_check (monad_run (proof k)))
+    in
+    if implicits <> [] then
+      Impargs.declare_manual_implicits
+        false
+        (Names.GlobRef.ConstRef subst)
+        implicits
   ) d.d_names
 
 (** The judgments of [blocks], described by [desc]: the inductives, then the
@@ -641,7 +664,7 @@ let rec shape_of arg : Constrexpr.constr_expr =
   | Base ty -> mkAppC (Cexpr.gref' C.Jdg.t_base, [ ty ])
   | Func (f, a) -> mkAppC (Cexpr.gref' C.Jdg.t_func, [ f ; shape_of a ])
 
-let build_sel (s : sel list) : Constrexpr.constr_expr =
+let build_vdesc (s : sel list) : Constrexpr.constr_expr =
   let open Constrexpr_ops in
   let pos k = ce_iter k (Cexpr.gref' C.Jdg.posS) (Cexpr.gref' C.Jdg.pos0) in
   let mk a s =
@@ -649,7 +672,8 @@ let build_sel (s : sel list) : Constrexpr.constr_expr =
     | SelVar -> mkAppC (Cexpr.gref' C.Jdg.sel_var, [ s ])
     | SelPos k -> mkAppC (Cexpr.gref' C.Jdg.sel_pos, [ pos k ; s ])
   in
-  List.fold_right mk s (Cexpr.gref' C.Jdg.sel_nil)
+  let sel = List.fold_right mk s (Cexpr.gref' C.Jdg.sel_nil) in
+  mkAppC (Cexpr.gref' C.Jdg.make_sel, [ sel ])
 
 (** The shapes of the headers, as the Gallina expression
   [shapes [d] [jshape_of [a1 ; ... ; am] (sel of the variable rule) ; ...]]:
@@ -663,8 +687,10 @@ let shapes_expr (jdg : jdg) : Constrexpr.constr_expr =
     let jsh =
       Cexpr.list (List.map shape_of sj.sj_args)
     in
-    let sels = Cexpr.list (List.map (fun vr -> build_sel vr.v_sel) sj.sj_vrs) in
-    mkAppC (Cexpr.gref' C.Jdg.jshape_of, [ Cexpr.hole ; jsh ; sels ])
+    let vdesc =
+      Cexpr.list (List.map (fun vr -> build_vdesc vr.v_sel) sj.sj_vrs)
+    in
+    mkAppC (Cexpr.gref' C.Jdg.jshape_of, [ Cexpr.hole ; jsh ; vdesc ])
   in
   let shapes = List.map jshape jdg.j_jdgs in
   mkAppC (Cexpr.gref' C.Jdg.shapes, [ dsh ; Cexpr.list shapes ])
