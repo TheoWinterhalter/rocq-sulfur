@@ -157,6 +157,35 @@ Sulfur offers a substitution simplification tactic, called `ssimpl` (for
 Sulfur simplifier). It works on any expression featuring terms with renamings
 or substitutions that can be simplified. It fails otherwise.
 
+## Credits
+
+Sulfur represents practical and theoretical work, conducted by several people,
+listed in alphabetical order.
+
+  - Mathis Bouverot-Dupuis
+  - Thiago Felicissimo
+  - Théa Hervier
+  - Kenji Maillard
+  - Kathrin Stark
+  - Théo Winterhalter
+
+Sulfur would not have come to light, without the amazing work of many people
+before, in particular on [Autosubst] and [Autosubst 2] which heavily inspired
+it. More related work is given in the publications associated with Sulfur.
+
+[Autosubst]: https://github.com/rocq-community/autosubst
+[Autosubst 2]: https://www.ps.uni-saarland.de/extras/autosubst2/
+
+### Related publications
+
+- [Sulfur: a Reflective Tactic for Substitution Simplification](https://popl26.sigplan.org/details/rocqpl-2026-papers/5/Sulfur-Substitution-Generation-using-a-Logical-Framework),
+  Mathis Bouverot-Dupuis , Théo Winterhalter, Kathrin Stark, Kenji Maillard,
+  RocqPL (2026)
+
+- [Sulfur: Automating Substitution-preserving Syntaxes and Judgments in Rocq](https://coq-workshop.gitlab.io/2026/),
+  Théa Hervier , Mathis Bouverot-Dupuis, Thiago Felicissimo, Théo Winterhalter,
+  Rocqshop (2026)
+
 ## Logo explained
 
 Sulfur's logo resembles a chick's head, and is composed of the `σ` from
