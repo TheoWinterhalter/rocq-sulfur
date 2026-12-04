@@ -63,8 +63,3 @@ Proof.
   - cbn. constructor. 1: auto.
     cbn. constructor.
 Qed.
-
-Instance: typing_natural.
-Proof.
-  red. reflexivity.
-Qed.
