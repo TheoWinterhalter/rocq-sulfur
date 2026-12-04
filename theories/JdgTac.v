@@ -23,3 +23,31 @@ Ltac wf_desc_tac :=
 (** Start proving [facts] *)
 Ltac facts_tac :=
   constructor ; [ wf_desc_tac | split_conj | split_conj | ].
+
+(** Destruct a tuple *)
+Ltac destr_tuple d :=
+  let t := type of d in
+  let t := eval cbn in t in
+  let rec aux ty d :=
+    lazymatch ty with
+    | unit => destruct d
+    | prod _ ?ty' =>
+      let d' := fresh "d" in
+      destruct d as [? d'] ;
+      aux ty' d'
+    | _ => idtac
+    end
+  in
+  aux t d.
+
+(** Naturality of a variable rule, [v_natural vr] *)
+Ltac v_nat_tac :=
+  let d := fresh "d" in
+  intros ?X ?Y ?g d ?x ;
+  destr_tuple d ;
+  cbn ;
+  reflexivity.
+
+(** Prove [R_natural], the naturality of the variable rules *)
+Ltac natural_tac :=
+  split_conj ; v_nat_tac.
