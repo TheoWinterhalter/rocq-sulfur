@@ -156,3 +156,15 @@ dune build && dune install
 Sulfur offers a substitution simplification tactic, called `ssimpl` (for
 Sulfur simplifier). It works on any expression featuring terms with renamings
 or substitutions that can be simplified. It fails otherwise.
+
+## Logo explained
+
+Sulfur's logo resembles a chick's head, and is composed of the `σ` from
+σ-calculus, a turnstile `⊢` and a left-pointing arrow `←` which together
+assemble into sulphur's alchemical symbol `🜍`.
+
+<p align="center">
+  <picture>
+    <img alt="Illustration explaining Sulfur's logo" src="img/sulfur-logo-explained.svg" width="640">
+  </picture>
+</p>
