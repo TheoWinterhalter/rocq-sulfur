@@ -53,7 +53,7 @@ Sulfur Judgment typing : tm → tm → Prop
     {{ conv (map (λ _, tt) Γ) A A' }}
     ⟹ typing t A'.
 
-#[local] Instance: typing_obligations.
+Instance: typing_obligations.
 Proof.
   red.
   intros A A' t Γ Δ σ hs hA.
@@ -62,4 +62,9 @@ Proof.
   - constructor.
   - cbn. constructor. 1: auto.
     cbn. constructor.
+Qed.
+
+Instance: typing_natural.
+Proof.
+  red. reflexivity.
 Qed.

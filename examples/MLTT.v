@@ -92,6 +92,11 @@ with typing : tm → tm → Prop
     ─────────────────────────────────────
     typing t A'.
 
+Instance: conv_natural.
+Proof.
+  red. reflexivity.
+Qed.
+
 Abbreviation ctx := (list tm).
 
 (* Equivalent typing of substitution *)
