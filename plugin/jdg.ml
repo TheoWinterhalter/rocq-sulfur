@@ -424,20 +424,20 @@ let obligations_class (d : desc) (f : family) (o : obligations) :
     Some cls
   end
 
-(** The naturality condition of the variable rules (if any) *)
-let naturality_class (d : desc) (f : family) : Names.Constant.t option =
+(** Condition for the variable rules (if any) as a class *)
+let vrule_class name (d : desc) (f : family) cond tac : Names.Constant.t option =
   if List.for_all CList.is_empty d.d_vars then None
   else begin
     let cls =
-      def (shared d "_natural") @@
-      reduce f.f_transparent (app (mkglob' C.Jdg.natural_desc) d.d_sh)
+      def (shared d name) @@
+      reduce f.f_transparent (app (mkglob' cond) d.d_sh)
     in
     Record.declare_existing_class (Names.GlobRef.ConstRef cls) ;
     let inst =
       try
         Some (
-          lemma (shared d "_natural_inst") (ret (mkconst cls)) @@
-          run_ltac "JdgTac" "natural_tac" []
+          lemma (shared d (name ^ "_inst")) (ret (mkconst cls)) @@
+          run_ltac "JdgTac" tac []
         )
       with e when CErrors.noncritical e -> None
     in
@@ -463,7 +463,8 @@ let subst_lemmas (d : desc) (f : family) ~facts : unit =
         [| d.d_sg ; d.d_ty ; d.d_sh ; d.d_term ; obs |]))
       (run_ltac "JdgTac" "wf_desc_tac" [])
   in
-  let natural = naturality_class d f in
+  let natural = vrule_class "_natural" d f C.Jdg.natural_desc "natural_tac" in
+  let reflect = vrule_class "_reflect" d f C.Jdg.reflect_desc "reflect_tac" in
   let obls = obligations_class d f o in
   let prod_class x cls t =
     match cls with
@@ -486,14 +487,17 @@ let subst_lemmas (d : desc) (f : family) ~facts : unit =
       reduce (extra @ f.f_transparent) @@
       apps (jdg d C.Jdg.preserve_subst_jdg) [| f.f_rs ; idx d k |]
     in
-    prod_class "hnat" natural (prod_class "hobl" obls (ret concl))
+    prod_class "hnat" natural @@
+    prod_class "hrefl" reflect @@
+    prod_class "hobl" obls (ret concl)
   in
   let proof k =
     with_class "hnat" natural @@ fun hnat ->
+    with_class "hrefl" reflect @@ fun hrefl ->
     with_class "hobl" obls @@ fun hobl ->
     ret (apps (jdg d C.Jdg.gen_preserve_subst) [|
-      d.d_term ; hnat ; d.d_cl ; f.f_rs ; mkconst facts ; obs ; mkconst ok ;
-      hobl ; idx d k
+      d.d_term ; hnat ; hrefl ; d.d_cl ; f.f_rs ; mkconst facts ; obs ;
+      mkconst ok ; hobl ; idx d k
     |])
   in
   let implicits =
@@ -501,7 +505,7 @@ let subst_lemmas (d : desc) (f : family) ~facts : unit =
       Option.map (fun _ ->
         CAst.make (Some (Names.Name (Names.Id.of_string x), true))
       ) cls
-    ) [ ("hnat", natural) ; ("hobl", obls) ]
+    ) [ ("hnat", natural) ; ("hrefl", reflect) ; ("hobl", obls) ]
   in
   List.iteri (fun k name ->
     let name = Names.Id.to_string name ^ "_subst" in

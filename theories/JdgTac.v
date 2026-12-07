@@ -40,14 +40,26 @@ Ltac destr_tuple d :=
   in
   aux t d.
 
-(** Naturality of a variable rule, [v_natural vr] *)
+(** Naturality of a variable rule *)
 Ltac v_nat_tac :=
   let d := fresh "d" in
-  intros ?X ?Y ?g d ?x ;
+  let h := fresh "h" in
+  intros ?X ?Y ?f ?x ?K h d ;
   destr_tuple d ;
-  cbn ;
-  reflexivity.
+  apply h.
 
-(** Prove [R_natural], the naturality of the variable rules *)
+(** Reflect for a variable rule *)
+Ltac v_refl_tac :=
+  let d := fresh "d" in
+  let h := fresh "h" in
+  intros ?X ?Y ?f ?x d ?K ?hf h ? -> ;
+  destr_tuple d ;
+  refine (h _ eq_refl).
+
+(** Prove [R_natural] *)
 Ltac natural_tac :=
   split_conj ; v_nat_tac.
+
+(** Prove [R_reflect] *)
+Ltac reflect_tac :=
+  split_conj ; v_refl_tac.
