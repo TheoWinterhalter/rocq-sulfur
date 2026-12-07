@@ -379,6 +379,13 @@ induction t in r1, r2 |- *  ; simp rename ; f_equal ; auto.
 now rewrite IHt, up_ren_comp.
 Qed.
 
+Lemma rename_rshift_inj {k} : injective (@rename k rshift).
+Proof.
+  intros t u e.
+  apply (f_equal (rename (rcons 0 rid))) in e.
+  rewrite 2!ren_ren, rshift_rcons, 2!ren_rid in e. assumption.
+Qed.
+
 Lemma ren_subst {k} (t : expr k) (s : subst) (r : ren) :
   rename r (substitute s t) = substitute (srcomp s r) t.
 Proof.
