@@ -380,6 +380,14 @@ let obligations (d : desc) : obligations =
   in
   { o_preds ; o_term = mklist (app (mkglob' C.Jdg.ob) d.d_sh) obs }
 
+(** Warn (in info) the user about obligation *)
+let warn_obl d cls =
+  Flags.if_verbose Feedback.msg_info Pp.(
+    str "Obligation of " ++ str (shared d "_subst") ++ str ": " ++
+    Printer.pr_global (Names.GlobRef.ConstRef cls) ++
+    str ", please provide an instance of it."
+  )
+
 (** [R_obligations : Prop], the conjunction of the obligations, reduced (with
   the description unfolded), the obligation of a predicate premise under the
   binders of its rule; declared as a class so that the user proves it once as
@@ -421,6 +429,7 @@ let obligations_class (d : desc) (f : family) (o : obligations) :
       end
     in
     Record.declare_existing_class (Names.GlobRef.ConstRef cls) ;
+    warn_obl d cls ;
     Some cls
   end
 
@@ -443,12 +452,7 @@ let vrule_class name (d : desc) (f : family) cond tac : Names.Constant.t option 
     in
     begin match inst with
     | Some inst -> declare_instance inst
-    | None ->
-      Flags.if_verbose Feedback.msg_info Pp.(
-        str "Obligation of " ++ str (shared d "_subst") ++ str ": " ++
-        Printer.pr_global (Names.GlobRef.ConstRef cls) ++
-        str ", please provide an instance of it."
-      )
+    | None -> warn_obl d cls
     end ;
     Some cls
   end
