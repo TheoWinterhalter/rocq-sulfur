@@ -53,19 +53,21 @@ Ltac var_law_tac :=
 
 (** Naturality of a variable rule *)
 Ltac v_nat_tac :=
-  let d := fresh "d" in
   let h := fresh "h" in
-  intros ?X ?Y ?f ?x ?K h d ;
-  destr_tuple d ;
+  intros ?X ?Y ?f ?x ?K h ;
+  intros ;
   apply h.
 
 (** Reflect for a variable rule *)
 Ltac v_refl_tac :=
   let d := fresh "d" in
   let h := fresh "h" in
-  intros ?X ?Y ?f ?x d ?K ?hf h ? -> ;
+  let e := fresh "e" in
+  intros ?X ?Y ?f ?x d ?K ?hf h * e ;
   destr_tuple d ;
-  refine (h _ eq_refl).
+  inversion e ;
+  eapply h ;
+  reflexivity.
 
 (** Prove [R_natural] *)
 Ltac natural_tac :=
