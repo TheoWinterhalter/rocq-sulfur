@@ -34,11 +34,17 @@ val pair :
   Constrexpr.constr_expr ->
   Constrexpr.constr_expr
 
+(** [lname x] is the binder name [x]. *)
+val lname : Names.Id.t -> Names.lname
+
 (** [assum xs ty] is the binder [(x1 ... xn : ty)]. *)
 val assum :
   Names.lname list ->
   Constrexpr.constr_expr ->
   Constrexpr.local_binder_expr
+
+(** [untyped xs] is the binder [(x1 ... xn : _)]. *)
+val untyped : Names.Id.t list -> Constrexpr.local_binder_expr
 
 (** [is_ident x e] tells whether [e] is the identifier [x]. *)
 val is_ident : Names.Id.t -> Constrexpr.constr_expr -> bool
@@ -55,3 +61,10 @@ val products : Constrexpr.constr_expr -> Constrexpr.constr_expr list
 (** [prod [A1 ; ... ; An]] is the right-nested product [A1 * (... * An)], [unit]
   when empty. *)
 val prod : Constrexpr.constr_expr list -> Constrexpr.constr_expr
+
+(** [tuple xs] is the tuple [(x1, ..., xn)] of [JdgShape]: [tt] when empty. *)
+val tuple : Constrexpr.constr_expr list -> Constrexpr.constr_expr
+
+(** [freshen used s] is an identifier based on [s], fresh with respec to [used].
+  For a given [used] it remembers fresh names it already gave. *)
+val freshen : Names.Id.Set.t -> string -> Names.Id.t

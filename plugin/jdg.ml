@@ -182,10 +182,10 @@ let read_desc (jdg : jdg) (d_term : EConstr.t) : desc =
     let n = List.length d_names in
     let* d_vars =
       List.monad_mapi (fun k sj ->
-        let* sels =
+        let* vrs =
           decode_list (apps (mkglob' C.Jdg.sh_var) [| d_sh ; fin n k |])
         in
-        ret (List.combine (var_names sj.sj_name sj.sj_vrs) sels)
+        ret (List.combine (var_names sj.sj_name sj.sj_vrs) vrs)
       ) jdg.j_jdgs
     in
     ret @@ {
@@ -626,13 +626,13 @@ let desc_expr (jdg : jdg) (shapes : Names.Constant.t) : Constrexpr.constr_expr =
   let hoas e =
     let fv = free_vars_of_constr_expr e in
     List.fold_right
-      (fun (x, v) body -> mkLetInC (CAst.make (Names.Name x), v, None, body))
+      (fun (x, v) body -> mkLetInC (Cexpr.lname x, v, None, body))
       (List.filter (fun (x, _) -> Names.Id.Set.mem x fv) defs) e
   in
   (* [{{ P }}] with meta-variables [xs] (see above); the context is named
     as in the header of the judgment [sj] and typed by the declaration *)
   let pred sj xs e =
-    let gamma = CAst.make (Names.Name sj.sj_ctx) in
+    let gamma = Cexpr.lname sj.sj_ctx in
     let bs =
       [
         Cexpr.assum [ gamma ]
@@ -685,36 +685,62 @@ let rec shape_of arg : Constrexpr.constr_expr =
   | Base ty -> mkAppC (Cexpr.gref' C.Jdg.t_base, [ ty ])
   | Func (f, a) -> mkAppC (Cexpr.gref' C.Jdg.t_func, [ f ; shape_of a ])
 
-let build_vdesc (s : sel list) : Constrexpr.constr_expr =
-  let open Constrexpr_ops in
-  let pos k = ce_iter k (Cexpr.gref' C.Jdg.posS) (Cexpr.gref' C.Jdg.pos0) in
-  let mk a s =
-    match a with
-    | SelVar -> mkAppC (Cexpr.gref' C.Jdg.sel_var, [ s ])
-    | SelPos k -> mkAppC (Cexpr.gref' C.Jdg.sel_pos, [ pos k ; s ])
-  in
-  let sel = List.fold_right mk s (Cexpr.gref' C.Jdg.sel_nil) in
-  mkAppC (Cexpr.gref' C.Jdg.make_sel, [ sel ])
+(** The shapes of the declaration and of a judgment *)
 
-(** The shapes of the headers, as the Gallina expression
-  [shapes [d] [jshape_of [a1 ; ... ; am] (sel of the variable rule) ; ...]]:
-  a declaration is a product of shapes ([unit] for none). *)
-let shapes_expr (jdg : jdg) : Constrexpr.constr_expr =
+let decl_shape (jdg : jdg) =
+  Cexpr.list (List.map shape_of jdg.j_decl_comp)
+
+let jdg_shape (sj : sjdg) =
+  Cexpr.list (List.map shape_of sj.sj_args)
+
+(** Expression of [v_pred]
+
+  [λ X x K, ∀ d1 ... dn, K (d1, ..., dn) (a1, ..., am)]
+
+  coming from [variable x d1 ... dn => j a1 ... am].
+*)
+let var_pred_expr (vr : var_rule) : Constrexpr.constr_expr =
   let open Constrexpr_ops in
-  let dsh =
-    Cexpr.list (List.map shape_of jdg.j_decl_comp)
+  let fresh = Cexpr.freshen (Names.Id.Set.of_list (vr.v_var :: vr.v_vars)) in
+  let xn = fresh "X" in
+  let k = fresh "K" in
+  let ids = List.map mkIdentC in
+  let body =
+    mkAppC (
+      mkIdentC k,
+      [ Cexpr.tuple (ids vr.v_vars) ; Cexpr.tuple (ids vr.v_concl) ]
+    )
   in
-  let jshape (sj : sjdg) =
-    let jsh =
-      Cexpr.list (List.map shape_of sj.sj_args)
-    in
-    let vdesc =
-      Cexpr.list (List.map (fun vr -> build_vdesc vr.v_sel) sj.sj_vrs)
-    in
-    mkAppC (Cexpr.gref' C.Jdg.jshape_of, [ Cexpr.hole ; jsh ; vdesc ])
+  let body =
+    match vr.v_vars with
+    | [] -> body
+    | vs -> mkCProdN [ Cexpr.untyped vs ] body
   in
-  let shapes = List.map jshape jdg.j_jdgs in
-  mkAppC (Cexpr.gref' C.Jdg.shapes, [ dsh ; Cexpr.list shapes ])
+  mkCLambdaN [ Cexpr.untyped [ xn ; vr.v_var ; k ] ] body
+
+(** Expression for [var_law] *)
+let var_law_expr (jdg : jdg) (sj : sjdg) (vr : var_rule) =
+  Cexpr.app_expl C.Jdg.var_law [
+    decl_shape jdg ;
+    jdg_shape sj ;
+    var_pred_expr vr
+  ]
+
+(** Instance for the [Shapes] class. *)
+let shapes_expr (jdg : jdg) (laws : Names.Constant.t list list) =
+  let open Constrexpr_ops in
+  let jshape (sj : sjdg) ls =
+    let rule l =
+      Cexpr.app_expl C.Jdg.vdesc [
+        Cexpr.hole ; Cexpr.hole ; Cexpr.hole ;
+        Cexpr.gref (Names.GlobRef.ConstRef l)
+      ]
+    in
+    let rules = Cexpr.list (List.map rule ls) in
+    mkAppC (Cexpr.gref' C.Jdg.jshape_of, [ Cexpr.hole ; jdg_shape sj ; rules ])
+  in
+  let shapes = List.map2 jshape jdg.j_jdgs laws in
+  mkAppC (Cexpr.gref' C.Jdg.shapes, [ decl_shape jdg ; Cexpr.list shapes ])
 
 (** [Sulfur Judgment header := rules with ...]: the shapes are declared as the
   instance [R_shapes], the description as [R_desc] (with the local
@@ -723,7 +749,16 @@ let shapes_expr (jdg : jdg) : Constrexpr.constr_expr =
 let generate_rules (pj : pjdg) : unit =
   let jdg = of_pjdg pj in
   let name = Names.Id.to_string jdg.j_name in
-  let shapes = def (name ^ "_shapes") (pretype (shapes_expr jdg)) in
+  let laws =
+    List.map (fun sj ->
+      List.map2 (fun x vr ->
+        lemma (Names.Id.to_string x ^ "_law")
+          (pretype (var_law_expr jdg sj vr))
+          (run_ltac "JdgTac" "var_law_tac" [])
+      ) (var_names sj.sj_name sj.sj_vrs) sj.sj_vrs
+    ) jdg.j_jdgs
+  in
+  let shapes = def (name ^ "_shapes") (pretype (shapes_expr jdg laws)) in
   declare_instance shapes ;
   let desc =
     def_typed (name ^ "_desc") begin

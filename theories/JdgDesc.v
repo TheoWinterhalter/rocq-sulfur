@@ -1771,15 +1771,3 @@ Section ConcreteFacts.
   End Preservation.
 
 End ConcreteFacts.
-
-(** Temporary for plugin compat *)
-
-#[refine]
-Definition make_sel {decl jdg} (s : sel decl jdg) : var_desc decl jdg := {|
-  v_pred := λ X x K, ∀ d, K d (make s d x)
-|}.
-Proof.
-  intros X x K h d.
-  apply h. intros K' h'.
-  apply h'.
-Defined.

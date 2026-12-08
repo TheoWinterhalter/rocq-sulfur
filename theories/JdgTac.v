@@ -40,6 +40,17 @@ Ltac destr_tuple d :=
   in
   aux t d.
 
+(** Prove [var_law] *)
+Ltac var_law_tac :=
+  let h := fresh "h" in
+  let hK := fresh "hK" in
+  intros ?X ?x ?K h ;
+  cbn ; intros ;
+  apply h ;
+  intros ?K hK ;
+  cbn in hK ; apply hK ;
+  assumption.
+
 (** Naturality of a variable rule *)
 Ltac v_nat_tac :=
   let d := fresh "d" in

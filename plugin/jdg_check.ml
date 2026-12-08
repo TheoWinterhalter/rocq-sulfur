@@ -25,10 +25,6 @@ type rule = {
   r_concl : Constrexpr.constr_expr
 }
 
-type sel =
-| SelVar
-| SelPos of int
-
 type arg =
 | Term
 | Base of Constrexpr.constr_expr
@@ -36,7 +32,9 @@ type arg =
 
 type var_rule = {
   v_name : Names.Id.t option ;
-  v_sel : sel list
+  v_var : Names.Id.t ;
+  v_vars : Names.Id.t list ;
+  v_concl : Names.Id.t list
 }
 
 (* Single judgment *)
@@ -114,33 +112,6 @@ let of_prule sort names k (pr : prule) : rule =
   let r_prems = List.map (of_pprem names) pr.pr_prems in
   { r_name = pr.pr_name ; r_binders ; r_prems ; r_concl = pr.pr_concl }
 
-(** Which components of a declaration are selected to form the variable
-  judgment *)
-let selection jctx jdecl jname (vr : pvar_rule) ncomp =
-  let sel a =
-    if Names.Id.equal a vr.vr_var then SelVar
-    else
-      let ds = List.map (fun d -> d.CAst.v) vr.vr_decls in
-      match CList.index0 Names.Name.equal (Names.Name a) ds with
-      | k -> SelPos k
-      | exception Not_found ->
-        Log.error
-          "Sulfur Judgment: %s is neither the variable nor a declaration."
-          (Names.Id.to_string a)
-  in
-  if not (Names.Id.equal vr.vr_jdg jname) then
-    Log.error "Sulfur Judgment: the variable rule must conclude %s."
-      (Names.Id.to_string jname) ;
-  if List.length vr.vr_decls <> ncomp then begin
-    let loc = Option.bind jdecl (fun x -> x.CAst.loc) in
-    Log.error ?loc
-      "Sulfur Judgment: context %s of judgment %s declares %d component(s), \
-       variable x d1 ... dn must name as many after the variable. \
-       (Note: unit counts as no components.)"
-      (Names.Id.to_string jctx) (Names.Id.to_string jname) ncomp
-  end ;
-  List.map sel vr.vr_args
-
 (** Context declaration for a block of judgments.
 
   It comes from the [with context Γ of d] of the first judgment, for which it
@@ -207,9 +178,56 @@ let to_args sort ty =
   end ;
   List.map (to_arg sort) args
 
+(** String [d1 ... dn] *)
+let comp_string na n =
+  List.init n (fun i -> na ^ string_of_int (i+1))
+  |> String.concat " "
+
 let of_pvar_rule jctx jdecl jname ncomp vr =
-  let v_sel = selection jctx jdecl jname vr ncomp in
-  { v_name = vr.vr_name ; v_sel }
+  if not (Names.Id.equal vr.vr_jdg jname) then begin
+    let maybe_name =
+      match vr.vr_name with
+      | Some na -> " (" ^ Names.Id.to_string na ^ ")"
+      | None -> ""
+    in
+    Log.error
+      "Sulfur Judgment: a variable%s rule must conclude %s."
+      maybe_name
+      (Names.Id.to_string jname) ;
+  end ;
+  if List.length vr.vr_decls <> ncomp then begin
+    let loc = Option.bind jdecl (fun x -> x.CAst.loc) in
+    Log.error ?loc
+      "Sulfur Judgment: context %s of judgment %s declares %d component(s), \
+       variable x %s must name as many after the variable. \
+       (Note: unit counts as no components.)"
+      (Names.Id.to_string jctx)
+      (Names.Id.to_string jname)
+      ncomp
+      (comp_string "d" ncomp)
+  end ;
+  let named =
+    List.filter_map (fun d ->
+      match d.CAst.v with
+      | Names.Name x -> Some x
+      | Names.Anonymous -> None
+    ) vr.vr_decls
+  in
+  let fresh = Cexpr.freshen (Names.Id.Set.of_list (vr.vr_var :: named)) in
+  let v_vars =
+    List.map (fun d ->
+      match d.CAst.v with
+      | Names.Name x -> x
+      | Names.Anonymous -> fresh "d"
+    ) vr.vr_decls
+  in
+  List.iter (fun a ->
+    if not (List.exists (Names.Id.equal a) (vr.vr_var :: v_vars)) then
+      Log.error
+        "Sulfur Judgment: %s is neither the variable nor a declaration."
+        (Names.Id.to_string a)
+  ) vr.vr_args ;
+  { v_name = vr.vr_name ; v_var = vr.vr_var ; v_vars ; v_concl = vr.vr_args }
 
 let of_pblock sort names ncomp k (pb : pblock) =
   let sj_name = pb.pb_header.ph_name in

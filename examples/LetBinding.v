@@ -124,9 +124,9 @@ Proof.
   - induction 1. 1: constructor.
     econstructor. 1: eauto.
     cbn. split. 1: constructor.
-    intros ? ->. assumption.
+    intros ? ? e. inversion e. assumption.
   - induction 1 as [| Δ σ Γ [A body] h ih [_ h0]]. 1: constructor.
     cbn in *.
     econstructor. 1: eauto.
-    refine (h0 _ eq_refl).
+    eapply h0. reflexivity.
 Qed.
