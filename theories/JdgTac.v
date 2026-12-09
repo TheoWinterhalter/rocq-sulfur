@@ -59,10 +59,19 @@ Ltac v_nat_tac :=
   apply h.
 
 (** Reflect for a variable rule *)
+
+Ltac intro_inv :=
+  lazymatch goal with
+  | |- _ = match ?x with _ => _ end → _ =>
+    destruct x ; intros [= ->]
+  | |- _ => intros ->
+  | |- _ => intros ?
+  end.
+
 Ltac v_refl_tac :=
   let h := fresh "h" in
-  intros ?X ?Y ?f ?x ?K ?hf * h ** ;
-  subst ;
+  intros ?X ?Y ?f ?x ?K ?hf * h * ;
+  repeat intro_inv ;
   eauto.
 
 (** Prove [R_natural] *)

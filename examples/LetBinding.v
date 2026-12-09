@@ -106,13 +106,6 @@ with typing : tm → tm → Prop
     ─────────────────────────────────────
     typing t A'.
 
-Instance: conv_reflect.
-Proof.
-  red. JdgTac.split_conj. 2: JdgTac.v_refl_tac.
-  intros X Y f x K hf ? [] h A b -> [= ->].
-  eauto.
-Qed.
-
 Abbreviation ctx := (list (tm * option tm)).
 
 (* Equivalent typing of substitution *)
