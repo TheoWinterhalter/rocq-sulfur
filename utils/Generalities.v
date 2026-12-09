@@ -316,3 +316,24 @@ Qed.
 
 Definition injective [A B] (f : A → B) :=
   ∀ a b, f a = f b → a = b.
+
+Lemma forall_iff [A B B'] :
+  (∀ x, B x ↔ B' x) →
+  (∀ (x : A), B x) ↔ (∀ (x : A), B' x).
+Proof.
+  firstorder.
+Qed.
+
+Lemma forall_swap_iff A B C :
+  (∀ (a : A) (b : B), C a b) ↔ (∀ b a, C a b).
+Proof.
+  firstorder.
+Qed.
+
+Lemma impl_iff P Q P' Q' :
+  P ↔ P' →
+  Q ↔ Q' →
+  (P → Q) ↔ (P' → Q').
+Proof.
+  firstorder.
+Qed.
