@@ -95,14 +95,6 @@ Proof.
   reflexivity.
 Qed.
 
-Lemma omap_some [A B] (f : A → B) o b :
-  omap f o = Some b →
-  ∃ a, o = Some a ∧ b = f a.
-Proof.
-  destruct o as [a |]. 2: discriminate.
-  intros [= <-]. eauto.
-Qed.
-
 Unset Universe Polymorphism.
 
 Section Lists.
