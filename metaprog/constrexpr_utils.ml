@@ -48,6 +48,22 @@ let list (xs : constr_expr list) : constr_expr =
 let pair (a : constr_expr) (b : constr_expr) : constr_expr =
   mkAppC (lib "core.prod.intro", [ a ; b ])
 
+let rec name_holes (fresh : unit -> Names.Id.t) (e : constr_expr) =
+  match e.CAst.v with
+  | CHole _ ->
+    CAst.make ?loc:e.CAst.loc (CRef (Libnames.qualid_of_ident (fresh ()), None))
+  | _ ->
+    map_constr_expr_with_binders
+      (fun _ () -> ())
+      (fun () -> name_holes fresh)
+      ()
+      e
+
+let pattern_vars (p : constr_expr) : Names.Id.t list =
+  let p = coerce_to_cases_pattern_expr p in
+  let ids, _ = Constrintern.intern_pattern (Global.env ()) p in
+  List.map (fun x -> x.CAst.v) ids
+
 let lname (x : Names.Id.t) : Names.lname =
   CAst.make (Names.Name x)
 

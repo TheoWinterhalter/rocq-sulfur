@@ -699,36 +699,41 @@ let jdg_shape (sj : sjdg) =
 
 (** Expression of [v_pred]
 
-  [λ X x K, ∀ d1 ... dn, K (d1, ..., dn) (a1, ..., am)]
+  [λ X x K, ∀ vars, K (p1, ..., pn) (a1, ..., am)]
 
-  coming from [variable x d1 ... dn => j a1 ... am].
+  coming from [variable x p1 ... pn => j a1 ... am] where [vars] are the
+  variables of the patterns [p{i}].
 *)
-let var_pred_expr (vr : var_rule) : Constrexpr.constr_expr =
+let var_pred_expr (sj : sjdg) (vr : var_rule) : Constrexpr.constr_expr =
   let open Constrexpr_ops in
-  let fresh = Cexpr.freshen (Names.Id.Set.of_list (vr.v_var :: vr.v_vars)) in
+  let vars = List.concat_map Cexpr.pattern_vars vr.v_pats in
+  let used =
+    Names.Id.Set.union
+      (Names.Id.Set.of_list (vr.v_var :: vars))
+      (free_vars_of_constr_expr vr.v_concl)
+  in
+  let fresh = Cexpr.freshen used in
   let xn = fresh "X" in
   let k = fresh "K" in
-  let ids = List.map mkIdentC in
-  let body =
-    mkAppC (
-      mkIdentC k,
-      [ Cexpr.tuple (ids vr.v_vars) ; Cexpr.tuple (ids vr.v_concl) ]
-    )
+  let args = List.map (fun _ -> fresh "a") sj.sj_args in
+  let tuple = Cexpr.tuple (List.map mkIdentC args) in
+  let tuple =
+    if args = [] then tuple else mkCLambdaN [ Cexpr.untyped args ] tuple
   in
-  let body =
-    match vr.v_vars with
-    | [] -> body
-    | vs -> mkCProdN [ Cexpr.untyped vs ] body
-  in
+  let concl = mkLetInC (Cexpr.lname sj.sj_name, tuple, None, vr.v_concl) in
+  let body = mkAppC (mkIdentC k, [ Cexpr.tuple vr.v_pats ; concl ]) in
+  let body = if vars = [] then body else mkCProdN [ Cexpr.untyped vars ] body in
   mkCLambdaN [ Cexpr.untyped [ xn ; vr.v_var ; k ] ] body
 
 (** Expression for [var_law] *)
-let var_law_expr (jdg : jdg) (sj : sjdg) (vr : var_rule) =
-  Cexpr.app_expl C.Jdg.var_law [
-    decl_shape jdg ;
-    jdg_shape sj ;
-    var_pred_expr vr
-  ]
+let var_law_expr (jdg : jdg) (sj : sjdg) (vr : var_rule) : EConstr.t m =
+  let* t =
+    pretype @@
+    Cexpr.app_expl C.Jdg.var_law [
+      decl_shape jdg ; jdg_shape sj ; var_pred_expr sj vr
+    ]
+  in
+  reduce [] t
 
 (** Instance for the [Shapes] class. *)
 let shapes_expr (jdg : jdg) (laws : Names.Constant.t list list) =
@@ -757,7 +762,7 @@ let generate_rules (pj : pjdg) : unit =
     List.map (fun sj ->
       List.map2 (fun x vr ->
         lemma (Names.Id.to_string x ^ "_law")
-          (pretype (var_law_expr jdg sj vr))
+          (var_law_expr jdg sj vr)
           (run_ltac "JdgTac" "var_law_tac" [])
       ) (var_names sj.sj_name sj.sj_vrs) sj.sj_vrs
     ) jdg.j_jdgs

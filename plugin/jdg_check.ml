@@ -33,8 +33,8 @@ type arg =
 type var_rule = {
   v_name : Names.Id.t option ;
   v_var : Names.Id.t ;
-  v_vars : Names.Id.t list ;
-  v_concl : Names.Id.t list
+  v_pats : Constrexpr.constr_expr list ;
+  v_concl : Constrexpr.constr_expr
 }
 
 (* Single judgment *)
@@ -101,13 +101,17 @@ let of_pprem names (p : pprem) : prem =
   | PPred e -> Pred e
   | PJdg e -> Jdg (prem_jdg names e, e)
 
+(** [e] must conclude the [k]th judgment of [names] *)
+let check_concl names k what (e : Constrexpr.constr_expr) : unit =
+  if prem_jdg names e <> k then
+    Log.error ?loc:e.CAst.loc "Sulfur Judgment: %s must conclude %s."
+      what (Names.Id.to_string (List.nth names k))
+
 (** A rule of the [k]th judgment of the block, which it must conclude *)
 let of_prule sort names k (pr : prule) : rule =
-  if prem_jdg names pr.pr_concl <> k then begin
-    let s = Names.Id.to_string (List.nth names k) in
-    Log.error ?loc:pr.pr_concl.CAst.loc
-      "Sulfur Judgment: a rule of %s must conclude %s." s s
-  end ;
+  check_concl
+    names k
+    ("a rule of " ^ Names.Id.to_string (List.nth names k)) pr.pr_concl ;
   let r_binders = List.concat_map (to_binders sort) pr.pr_binders in
   let r_prems = List.map (of_pprem names) pr.pr_prems in
   { r_name = pr.pr_name ; r_binders ; r_prems ; r_concl = pr.pr_concl }
@@ -183,58 +187,41 @@ let comp_string na n =
   List.init n (fun i -> na ^ string_of_int (i+1))
   |> String.concat " "
 
-let of_pvar_rule jctx jdecl jname ncomp vr =
-  if not (Names.Id.equal vr.vr_jdg jname) then begin
-    let maybe_name =
-      match vr.vr_name with
-      | Some na -> " (" ^ Names.Id.to_string na ^ ")"
-      | None -> ""
-    in
-    Log.error
-      "Sulfur Judgment: a variable%s rule must conclude %s."
-      maybe_name
-      (Names.Id.to_string jname) ;
-  end ;
-  if List.length vr.vr_decls <> ncomp then begin
+let of_pvar_rule jctx jdecl names k ncomp vr =
+  let jname = List.nth names k in
+  let what =
+    match vr.vr_name with
+    | Some na -> "the variable rule (" ^ Names.Id.to_string na ^ ")"
+    | None -> "the variable rule"
+  in
+  check_concl names k what vr.vr_concl ;
+  if List.length vr.vr_pats <> ncomp then begin
     let loc = Option.bind jdecl (fun x -> x.CAst.loc) in
     Log.error ?loc
       "Sulfur Judgment: context %s of judgment %s declares %d component(s), \
-       variable x %s must name as many after the variable. \
+       variable x %s must give as many patterns after the variable. \
        (Note: unit counts as no components.)"
       (Names.Id.to_string jctx)
       (Names.Id.to_string jname)
       ncomp
-      (comp_string "d" ncomp)
+      (comp_string "p" ncomp)
   end ;
-  let named =
-    List.filter_map (fun d ->
-      match d.CAst.v with
-      | Names.Name x -> Some x
-      | Names.Anonymous -> None
-    ) vr.vr_decls
-  in
+  let named = List.concat_map Cexpr.pattern_vars vr.vr_pats in
   let fresh = Cexpr.freshen (Names.Id.Set.of_list (vr.vr_var :: named)) in
-  let v_vars =
-    List.map (fun d ->
-      match d.CAst.v with
-      | Names.Name x -> x
-      | Names.Anonymous -> fresh "d"
-    ) vr.vr_decls
-  in
-  List.iter (fun a ->
-    if not (List.exists (Names.Id.equal a) (vr.vr_var :: v_vars)) then
-      Log.error
-        "Sulfur Judgment: %s is neither the variable nor a declaration."
-        (Names.Id.to_string a)
-  ) vr.vr_args ;
-  { v_name = vr.vr_name ; v_var = vr.vr_var ; v_vars ; v_concl = vr.vr_args }
+  let v_pats = List.map (Cexpr.name_holes (fun () -> fresh "d")) vr.vr_pats in
+  if List.exists (Names.Id.equal vr.vr_var) named then begin
+    Log.error
+      "Sulfur Judgment: the variable %s cannot also be a component."
+      (Names.Id.to_string vr.vr_var)
+  end ;
+  { v_name = vr.vr_name ; v_var = vr.vr_var ; v_pats ; v_concl = vr.vr_concl }
 
 let of_pblock sort names ncomp k (pb : pblock) =
   let sj_name = pb.pb_header.ph_name in
   let sj_ctx = pb.pb_header.ph_ctx in
   let sj_vrs =
     List.map
-      (of_pvar_rule sj_ctx pb.pb_header.ph_decl sj_name ncomp)
+      (of_pvar_rule sj_ctx pb.pb_header.ph_decl names k ncomp)
       pb.pb_header.ph_vrs
   in
   let sj_args = to_args sort pb.pb_header.ph_type in

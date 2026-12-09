@@ -34,6 +34,14 @@ val pair :
   Constrexpr.constr_expr ->
   Constrexpr.constr_expr
 
+(** [name_holes fresh p] names the holes [_] of the pattern [p] with [fresh]. *)
+val name_holes :
+  (unit -> Names.Id.t) -> Constrexpr.constr_expr -> Constrexpr.constr_expr
+
+(** [pattern_vars p] is the variables of the pattern [p] written as a term,
+  in order. Fails on a term that is not a pattern. *)
+val pattern_vars : Constrexpr.constr_expr -> Names.Id.t list
+
 (** [lname x] is the binder name [x]. *)
 val lname : Names.Id.t -> Names.lname
 

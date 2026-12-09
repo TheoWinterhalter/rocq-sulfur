@@ -9,9 +9,8 @@ module C = Constants
 type pvar_rule = {
   vr_name : Names.Id.t option ;
   vr_var : Names.Id.t ;
-  vr_decls : Names.lname list ;
-  vr_jdg : Names.Id.t ;
-  vr_args : Names.Id.t list
+  vr_pats : Constrexpr.constr_expr list ;
+  vr_concl : Constrexpr.constr_expr
 }
 
 type pheader = {
