@@ -5,10 +5,9 @@
     had its own notion of substitution, as this required
     showing that conv t t A implied typing t A for all t,A *)
 
-From Stdlib Require Import Utf8.
-From Sulfur Require Import Prelude Sig Renamings All.
-From Sulfur Require Import ParamSyntax Judgments.
-From Sulfur Require Import ConcreteSyntax JdgDesc.
+From Stdlib Require Import Utf8 List.
+From Sulfur Require Import All.
+Import ListNotations.
 
 Sulfur Syntax tm :=
 | tDummy : tm

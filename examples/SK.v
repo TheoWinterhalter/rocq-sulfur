@@ -1,9 +1,7 @@
 (** Combinatory logic *)
 
 From Stdlib Require Import Utf8 String.
-From Sulfur Require Import Prelude Sig Renamings All.
-From Sulfur Require Import ParamSyntax Judgments.
-From Sulfur Require Import ConcreteSyntax JdgDesc.
+From Sulfur Require Import All.
 
 Sulfur Syntax term : Type :=
 | tK : term
