@@ -39,10 +39,10 @@ Class MemFunctor (F : Type → Type) := {
 (** Examples of functors (some using copies) *)
 
 (** Identity functor *)
-#[export] Instance FMapId : FMap (λ (X : Type), X) :=
+#[global] Instance FMapId : FMap (λ (X : Type), X) :=
   λ _ _ f, f.
 
-#[export] Instance FId : Eq1Functor (λ X, X).
+#[global] Instance FId : Eq1Functor (λ X, X).
 Proof.
   constructor.
   - constructor. all: cbv. all: auto.
@@ -50,10 +50,10 @@ Proof.
 Qed.
 
 (** Constant functor *)
-#[export] Instance FMapConst (C : Type) : FMap (λ _, C) :=
+#[global] Instance FMapConst (C : Type) : FMap (λ _, C) :=
   λ _ _ _ c, c.
 
-#[export] Instance FConst (C : Type) : Eq1Functor (λ _, C).
+#[global] Instance FConst (C : Type) : Eq1Functor (λ _, C).
 Proof.
   constructor.
   - constructor. all: cbv. all: auto.
@@ -61,11 +61,11 @@ Proof.
 Qed.
 
 (** Composition of functors *)
-#[export] Instance FMapComp {F G} `{Functor F} `{Functor G} :
+#[global] Instance FMapComp {F G} `{Functor F} `{Functor G} :
   FMap (λ X, F (G X)) :=
   λ X Y f x, fmap F (fmap G f) x.
 
-#[export] Instance FComp {F G} `{Eq1Functor F} `{Eq1Functor G} :
+#[global] Instance FComp {F G} `{Eq1Functor F} `{Eq1Functor G} :
   Eq1Functor (λ X, F (G X)).
 Proof.
   constructor.
@@ -81,8 +81,8 @@ Proof.
 Qed.
 
 (** Lists *)
-#[export] Instance FMapList : FMap list := lmap.
-#[export] Instance Flist : Eq1Functor list.
+#[global] Instance FMapList : FMap list := lmap.
+#[global] Instance Flist : Eq1Functor list.
 Proof.
   constructor. 1: constructor.
   all: cbv - [ lmap ].
@@ -91,7 +91,7 @@ Proof.
   - apply map_ext.
 Qed.
 
-#[export, refine]
+#[global, refine]
 Instance MemFunctorList : MemFunctor list := {
   mem := lin ;
   allb := lforallb
@@ -101,8 +101,8 @@ Proof.
   - intros. apply map_ext_Forall. rewrite Forall_forall. assumption.
 Defined.
 
-#[export] Instance FMapOption : FMap option := omap.
-#[export] Instance FOption : Eq1Functor option.
+#[global] Instance FMapOption : FMap option := omap.
+#[global] Instance FOption : Eq1Functor option.
 Proof.
   constructor. 1: constructor.
   all: cbv - [ omap ].
@@ -111,7 +111,7 @@ Proof.
   - intros. apply option_map_ext. assumption.
 Qed.
 
-#[export, refine]
+#[global, refine]
 Instance MemFunctorOption : MemFunctor option := {
   mem := λ X y o, o = Some y ;
   allb := oallb
@@ -122,11 +122,11 @@ Proof.
 Defined.
 
 (** Product of functors *)
-#[export] Instance FMapProd F G `{FMap F} `{FMap G} :
+#[global] Instance FMapProd F G `{FMap F} `{FMap G} :
   FMap (λ X, (F X * G X)%type) :=
   λ X Y (f : X → Y) '(xf, xg), (fmap F f xf, fmap G f xg).
 
-#[export] Instance FProd F G `{Functor F} `{Functor G} :
+#[global] Instance FProd F G `{Functor F} `{Functor G} :
   Functor (λ X, (F X * G X)%type).
 Proof.
   constructor. all: unfold fmap, FMapProd.
@@ -134,7 +134,7 @@ Proof.
   - intros X Y Z f g [x y]. rewrite 2!func_comp. reflexivity.
 Qed.
 
-#[export] Instance Eq1FProd F G `{Eq1Functor F} `{Eq1Functor G} :
+#[global] Instance Eq1FProd F G `{Eq1Functor F} `{Eq1Functor G} :
   Eq1Functor (λ X, (F X * G X)%type).
 Proof.
   constructor. 1: typeclasses eauto.
