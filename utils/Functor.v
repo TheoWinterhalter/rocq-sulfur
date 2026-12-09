@@ -80,22 +80,6 @@ Proof.
     apply rew_eq1. apply rew_eq1. assumption.
 Qed.
 
-(* At one point, we need a natural transformation but from a product functor,
-  which makes everything not curryfied. We express what is a natural
-  transformation from a product functor but with a curryfied version
-*)
-Class NatFromProd {F G H : Type → Type}
-  `{Functor F} `{Functor G} `{Functor H}
-  (η : forall X, F X → G X → H X) :=
-{
-  naturality_prod : ∀ {X Y} (f : X → Y) (xF : F X) (xG :  G X),
-    fmap H f (η X xF xG) = η Y (fmap F f xF) (fmap G f xG)
-}.
-
-(* Maybe at some point it will be interesting to make the general definition of
-  a natural transformation and say that this is a particular case?
-*)
-
 (** Lists *)
 #[export] Instance FMapList : FMap list := lmap.
 #[export] Instance Flist : Eq1Functor list.

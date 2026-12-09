@@ -132,11 +132,6 @@ Register finS as sulfur.fin.finS.
 Register JdgShape.t_term as sulfur.jdg.t_term.
 Register JdgShape.t_base as sulfur.jdg.t_base.
 Register JdgShape.t_func as sulfur.jdg.t_func.
-Register JdgShape.sel_nil as sulfur.jdg.sel_nil.
-Register JdgShape.sel_var as sulfur.jdg.sel_var.
-Register JdgShape.sel_pos as sulfur.jdg.sel_pos.
-Register JdgShape.pos0 as sulfur.jdg.pos0.
-Register JdgShape.posS as sulfur.jdg.posS.
 Register JdgDesc.hrule as sulfur.jdg.hrule.
 Register JdgDesc.rule_type as sulfur.jdg.rule_type.
 Register JdgDesc.var_rule_type as sulfur.jdg.var_rule_type.
