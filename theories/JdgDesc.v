@@ -53,7 +53,7 @@ Definition v_reflect {decl jdg} (v : var_desc decl jdg) :=
   ∀ X Y (f : X → Y) x d K,
     injective f →
     v_pred v x (λ d' j,
-      d' = d → K (tuple_map decl f d) (tuple_map jdg f j)
+      eq_tuple_k d' d (K (tuple_map decl f d) (tuple_map jdg f j))
     ) →
     v_pred v (f x) (λ d' j, d' = tuple_map decl f d → K d' j).
 
@@ -75,7 +75,8 @@ Proof.
   red in h.
   refine (h (λ d' j, d' = tuple_map decl f d → _) _ eq_refl).
   apply hv. 1: assumption.
-  rewrite v_pred_rel. intros d' j' hr ->.
+  rewrite v_pred_rel. intros d' j' hr.
+  rewrite eq_tuple_k_iff. intros ->.
   exists j'. split. 1: assumption.
   reflexivity.
 Qed.
@@ -1115,8 +1116,9 @@ Section ConcreteFacts.
       Forall_rec (λ i,
         Forall_rec (λ vr,
           v_pred vr (σ 0) (λ d' j,
-            d' = dmap (csubstitute (rscomp' rshift σ)) d →
-            capply (jdg_at Rs i Δ) j
+            eq_tuple_k d' (dmap (csubstitute (rscomp' rshift σ)) d) (
+              capply (jdg_at Rs i Δ) j
+            )
           )
         ) (sh_var i)
       ) (fin_all _) →
@@ -1672,7 +1674,9 @@ Section ConcreteFacts.
         eapply v_rel_refl in hr as (j' & hj' & ->).
         2:{ eapply on_all_vrs_in. all: eassumption. }
         2: apply injective_creify.
-        specialize hd with (1 := hj') (2 := eq_refl).
+        specialize hd with (1 := hj').
+        rewrite eq_tuple_k_iff in hd.
+        specialize (hd eq_refl).
         apply hs in hd.
         unfold J in hd. rewrite capply_curry in hd.
         exact hd.
@@ -1697,7 +1701,8 @@ Section ConcreteFacts.
         intros i hin.
         rewrite Forall_rec_iff, Forall_forall.
         intros vr hvr.
-        rewrite v_pred_rel. intros d' j hj ->.
+        rewrite v_pred_rel. intros d' j hj.
+        rewrite eq_tuple_k_iff. intros ->.
         rewrite (ev_subst_tuple (rscomp rshift σ)) in hj.
         eapply v_rel_refl in hj as (j' & hj' & ->).
         2:{ eapply on_all_vrs_in. all: eassumption. }

@@ -140,8 +140,8 @@ Proof.
       intros * e. inversion e. subst. auto.
     + econstructor. 1: eauto.
       cbn. split.
-      * intros * e. inversion e. subst. auto.
-      * intros * e. inversion e. subst. auto.
+      * intros * -> [= ->]. auto.
+      * intros * -> [= ->]. auto.
   - induction 1 as [| Δ σ Γ [A [b |]] h ih [hc ht]]. 1: constructor.
     all: cbn in *.
     + econstructor. all: eauto.

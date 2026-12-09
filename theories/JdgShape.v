@@ -359,6 +359,68 @@ Proof.
   - destruct d. reflexivity.
 Qed.
 
+(** Component-wise equality on tuples *)
+
+Fixpoint eq_tuple1 {a sh X} :=
+  match sh return tuple1 a sh X → tuple1 a sh X → Prop with
+  | [] => λ u v, u = v
+  | s :: sh => λ '(u, us) '(v, vs), u = v ∧ eq_tuple1 us vs
+  end.
+
+Definition eq_tuple {sh X} :=
+  match sh return tuple sh X → tuple sh X → Prop with
+  | [] => λ _ _, True
+  | t :: sh => eq_tuple1
+  end.
+
+Lemma eq_tuple1_iff a sh X (u v : tuple1 a sh X) :
+  eq_tuple1 u v ↔ u = v.
+Proof.
+  induction sh as [| t sh ih] in a, u, v |- *. all: cbn in *.
+  - reflexivity.
+  - destruct u as [u us], v as [v vs].
+    rewrite ih. firstorder congruence.
+Qed.
+
+Lemma eq_tuple_iff sh X (u v : tuple sh X) :
+  eq_tuple u v ↔ u = v.
+Proof.
+  destruct sh as [| t sh]. all: cbn in *.
+  - destruct u, v. firstorder reflexivity.
+  - apply eq_tuple1_iff.
+Qed.
+
+(** Threaded version *)
+
+Fixpoint eq_tuple1_k {a sh X} :=
+  match sh return tuple1 a sh X → tuple1 a sh X → Prop → Prop with
+  | [] => λ u v K, u = v → K
+  | s :: sh => λ '(u, us) '(v, vs) K, u = v → eq_tuple1_k us vs K
+  end.
+
+Definition eq_tuple_k {sh X} :=
+  match sh return tuple sh X → tuple sh X → Prop → Prop with
+  | [] => λ _ _ K, K
+  | t :: sh => eq_tuple1_k
+  end.
+
+Lemma eq_tuple1_k_iff a sh X (u v : tuple1 a sh X) K :
+  eq_tuple1_k u v K ↔ (eq_tuple1 u v → K).
+Proof.
+  induction sh as [| t sh ih] in a, u, v |- *. all: cbn in *.
+  - reflexivity.
+  - destruct u as [u us], v as [v vs].
+    rewrite ih. firstorder.
+Qed.
+
+Lemma eq_tuple_k_iff sh X (u v : tuple sh X) K :
+  eq_tuple_k u v K ↔ (u = v → K).
+Proof.
+  destruct sh as [| t sh]. all: cbn in *.
+  - destruct u, v. firstorder.
+  - rewrite eq_tuple1_k_iff. rewrite eq_tuple1_iff. reflexivity.
+Qed.
+
 (** Positions in a shape, recording the type *)
 Inductive pos : shape → type → Type :=
 | pos0 {a sh} : pos (a :: sh) a
