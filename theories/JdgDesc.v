@@ -50,12 +50,54 @@ Definition v_natural {decl jdg} (v : var_desc decl jdg) :=
     v_pred v x (λ d j, K (tuple_map decl f d) (tuple_map jdg f j)).
 
 Definition v_reflect {decl jdg} (v : var_desc decl jdg) :=
+  ∀ X Y (f : X → Y) x K,
+    injective f →
+    under_tuple (λ d,
+      v_pred v x (λ d' j,
+        eq_tuple_k d' d (K (tuple_map decl f d) (tuple_map jdg f j))
+      ) →
+      v_pred v (f x) (λ d' j, eq_tuple_k d' (tuple_map decl f d) (K d' j))
+    ).
+
+Definition v_reflect_alt {decl jdg} (v : var_desc decl jdg) :=
   ∀ X Y (f : X → Y) x d K,
     injective f →
     v_pred v x (λ d' j,
-      eq_tuple_k d' d (K (tuple_map decl f d) (tuple_map jdg f j))
+      d' = d → K (tuple_map decl f d) (tuple_map jdg f j)
     ) →
     v_pred v (f x) (λ d' j, d' = tuple_map decl f d → K d' j).
+
+Lemma v_pred_iff {jdg decl X} (v : var_desc decl jdg) (x : X) K K' :
+  (∀ d j, K d j ↔ K' d j) →
+  v_pred v x K ↔ v_pred v x K'.
+Proof.
+  intros h.
+  rewrite 2!v_pred_rel.
+  apply forall_iff. intros d.
+  apply forall_iff. intros j.
+  apply impl_iff. 1: reflexivity.
+  auto.
+Qed.
+
+Lemma v_reflect_iff decl jdg (v : var_desc decl jdg) :
+  v_reflect v ↔ v_reflect_alt v.
+Proof.
+  unfold v_reflect, v_reflect_alt.
+  apply forall_iff. intros X.
+  apply forall_iff. intros Y.
+  apply forall_iff. intros f.
+  apply forall_iff. intros x.
+  symmetry. rewrite forall_swap_iff.
+  apply forall_iff. intros K.
+  rewrite forall_swap_iff.
+  apply forall_iff. intros hf.
+  rewrite under_tuple_iff.
+  apply forall_iff. intros d.
+  apply impl_iff.
+  all: apply v_pred_iff.
+  all: intros d' j.
+  all: rewrite eq_tuple_k_iff. all: reflexivity.
+Qed.
 
 Lemma v_rel_nat {decl jdg} (v : var_desc decl jdg) X Y (f : X → Y) d x j :
   v_natural v →
@@ -72,11 +114,11 @@ Lemma v_rel_refl {decl jdg} {v : var_desc decl jdg} {X Y} {f : X → Y} {d x j} 
   ∃ j', v_rel v d x j' ∧ j = tuple_map jdg f j'.
 Proof.
   intros hv hf h.
+  rewrite v_reflect_iff in hv.
   red in h.
   refine (h (λ d' j, d' = tuple_map decl f d → _) _ eq_refl).
   apply hv. 1: assumption.
-  rewrite v_pred_rel. intros d' j' hr.
-  rewrite eq_tuple_k_iff. intros ->.
+  rewrite v_pred_rel. intros d' j' hr ->.
   exists j'. split. 1: assumption.
   reflexivity.
 Qed.

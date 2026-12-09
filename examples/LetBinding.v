@@ -109,10 +109,8 @@ with typing : tm → tm → Prop
 Instance: conv_reflect.
 Proof.
   red. JdgTac.split_conj. 2: JdgTac.v_refl_tac.
-  intros ?X ?Y ?f ?x d ?K ?hf h * e.
-  JdgTac.destr_tuple d.
-  inversion e. destruct d0. 2: discriminate.
-  inversion H1. auto.
+  intros X Y f x K hf ? [] h A b -> [= ->].
+  eauto.
 Qed.
 
 Abbreviation ctx := (list (tm * option tm)).

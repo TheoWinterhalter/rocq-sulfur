@@ -60,14 +60,10 @@ Ltac v_nat_tac :=
 
 (** Reflect for a variable rule *)
 Ltac v_refl_tac :=
-  let d := fresh "d" in
   let h := fresh "h" in
-  let e := fresh "e" in
-  intros ?X ?Y ?f ?x d ?K ?hf h * e ;
-  destr_tuple d ;
-  inversion e ;
-  eapply h ;
-  reflexivity.
+  intros ?X ?Y ?f ?x ?K ?hf * h ** ;
+  subst ;
+  eauto.
 
 (** Prove [R_natural] *)
 Ltac natural_tac :=
