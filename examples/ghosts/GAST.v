@@ -1,5 +1,5 @@
 From Stdlib Require Import Utf8.
-From Sulfur Require Export All JdgDesc.
+From Sulfur Require Export All.
 
 Definition level := nat.
 

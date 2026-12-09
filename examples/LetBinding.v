@@ -1,9 +1,8 @@
 (** MLTT with typed conversion (mutual judgments) and let-bindings *)
 
-From Stdlib Require Import Utf8.
-From Sulfur Require Import Prelude Sig Renamings All.
-From Sulfur Require Import ParamSyntax Judgments.
-From Sulfur Require Import ConcreteSyntax JdgDesc.
+From Stdlib Require Import Utf8 List.
+From Sulfur Require Import All.
+Import ListNotations.
 
 Sulfur Syntax tm :=
 | tTy : nat → tm
