@@ -78,8 +78,8 @@ VERNAC ARGUMENT EXTEND mapsto
 END
 
 VERNAC ARGUMENT EXTEND var_rule
-| [ "with" "variable" pname_opt(vn) ident(x) name_list(ds) mapsto ident(r) ident_list(args) ] ->
-  { { vr_name = vn ; vr_var = x ; vr_decls = ds ; vr_jdg = r ; vr_args = args } }
+| [ "with" "variable" pname_opt(vn) ident(x) constr_list(ps) mapsto lconstr(c) ] ->
+  { { vr_name = vn ; vr_var = x ; vr_pats = ps ; vr_concl = c } }
 END
 
 VERNAC ARGUMENT EXTEND jdg_header

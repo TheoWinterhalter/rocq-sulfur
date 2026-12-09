@@ -134,7 +134,8 @@ Proof.
   split.
   - induction 1. 1: constructor.
     econstructor. 1: eauto.
-    cbn. split. 1: constructor. all: auto.
+    cbn. split. 1: constructor.
+    intros ? ->. assumption.
   - induction 1. 1: constructor.
     econstructor. 1: eauto.
     cbn in *. intuition eauto.

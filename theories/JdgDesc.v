@@ -17,26 +17,67 @@ From SulfurUtils Require Import Functor Copies.
 
 Set Default Goal Selector "!".
 
-(** Judgments and declarations are built on shapes *)
+(** Judgments, declarations, built on shapes, and variable rules *)
+
+Definition var_pred decl jdg :=
+  ∀ X, X → (tuple decl X → tuple jdg X → Prop) → Prop.
+
+Definition var_law {decl jdg} (P : var_pred decl jdg) :=
+  ∀ X x K, (∀ d j, (∀ K', P X x K' → K' d j) → K d j) → P X x K.
 
 Record var_desc (decl jdg : shape) := vdesc {
-  v_fun : ∀ X, tuple decl X → X → option (tuple jdg X)
+  v_pred : var_pred decl jdg ;
+  v_law : var_law v_pred
 }.
 
-Arguments v_fun {decl jdg} v {X}.
+Arguments v_pred {decl jdg} v {X}.
+Arguments v_law {decl jdg}.
+
+Definition v_rel {decl jdg} (v : var_desc decl jdg) {X} d (x : X) j :=
+  ∀ K, v_pred v x K → K d j.
+
+Lemma v_pred_rel {decl jdg} (v : var_desc decl jdg) X (x : X) K :
+  v_pred v x K ↔ ∀ d j, v_rel v d x j → K d j.
+Proof.
+  split.
+  - intros h d j hr. apply hr. assumption.
+  - eapply v_law.
+Qed.
 
 Definition v_natural {decl jdg} (v : var_desc decl jdg) :=
-  ∀ X Y (f : X → Y) d x,
-    omap (tuple_map jdg f) (v_fun v d x) = v_fun v (tuple_map decl f d) (f x).
+  ∀ X Y (f : X → Y) x K,
+    v_pred v (f x) K →
+    v_pred v x (λ d j, K (tuple_map decl f d) (tuple_map jdg f j)).
 
-Lemma v_nat_some decl jdg (v : var_desc decl jdg) X Y d x j (f : X → Y) :
+Definition v_reflect {decl jdg} (v : var_desc decl jdg) :=
+  ∀ X Y (f : X → Y) x d K,
+    injective f →
+    v_pred v x (λ d' j,
+      d' = d → K (tuple_map decl f d) (tuple_map jdg f j)
+    ) →
+    v_pred v (f x) (λ d' j, d' = tuple_map decl f d → K d' j).
+
+Lemma v_rel_nat {decl jdg} (v : var_desc decl jdg) X Y (f : X → Y) d x j :
   v_natural v →
-  v_fun v d x = Some j →
-  v_fun v (tuple_map decl f d) (f x) = Some (tuple_map jdg f j).
+  v_rel v d x j →
+  v_rel v (tuple_map decl f d) (f x) (tuple_map jdg f j).
 Proof.
-  intros hv e.
-  apply (f_equal (omap (tuple_map jdg f))) in e.
-  rewrite hv in e. assumption.
+  intros hv h K hK. apply h. apply hv. assumption.
+Qed.
+
+Lemma v_rel_refl {decl jdg} {v : var_desc decl jdg} {X Y} {f : X → Y} {d x j} :
+  v_reflect v →
+  injective f →
+  v_rel v (tuple_map decl f d) (f x) j →
+  ∃ j', v_rel v d x j' ∧ j = tuple_map jdg f j'.
+Proof.
+  intros hv hf h.
+  red in h.
+  refine (h (λ d' j, d' = tuple_map decl f d → _) _ eq_refl).
+  apply hv. 1: assumption.
+  rewrite v_pred_rel. intros d' j' hr ->.
+  exists j'. split. 1: assumption.
+  reflexivity.
 Qed.
 
 Record jshape (decl : shape) := jshape_of {
@@ -571,9 +612,11 @@ Section ConcreteJdg.
 
   (** Variable rule [vr] for judgment [i] *)
   Definition var_rule_type i vr :=
-    ∀ Γ n d,
-      cinctx (dmap (crename rshift)) Γ n d →
-      option_all_rec (capply (J i Γ)) (v_fun vr d (cvar n)).
+    ∀ Γ n,
+      v_pred vr (cvar n) (λ d j,
+        cinctx (dmap (crename rshift)) Γ n d →
+        capply (J i Γ) j
+      ).
 
   (** All variable rules for [i] *)
   Definition var_rules_type i :=
@@ -637,15 +680,15 @@ Section ConcreteJdg.
   Definition has_vars (js : jshape sh_decl) : bool :=
     match js_var js with [] => false | _ => true end.
 
-  Definition natural_desc :=
+  Definition on_all_vrs (P : ∀ jdg, var_desc sh_decl jdg → Prop) :=
     Forall_rec
-      (λ js, Forall_rec v_natural (js_var js))
+      (λ js, Forall_rec (P (js_jdg js)) (js_var js))
       (lfilter has_vars sh_jdgs).
 
-  Lemma natural_desc_iff :
-    natural_desc ↔ Forall (λ js, Forall v_natural (js_var js)) sh_jdgs.
+  Lemma on_all_vrs_iff P :
+    on_all_vrs P ↔ Forall (λ js, Forall (P (js_jdg js)) (js_var js)) sh_jdgs.
   Proof.
-    unfold natural_desc. rewrite Forall_rec_iff.
+    unfold on_all_vrs. rewrite Forall_rec_iff.
     rewrite Forall_filter.
     apply Forall_ext. intros js.
     rewrite Forall_rec_iff.
@@ -654,18 +697,24 @@ Section ConcreteJdg.
     - firstorder.
   Qed.
 
-  Lemma natural_desc_in i vr :
-    natural_desc →
+  Lemma on_all_vrs_in P i vr :
+    on_all_vrs P →
     In vr (sh_var i) →
-    v_natural vr.
+    P _ vr.
   Proof.
-    intros hnat hin.
-    rewrite natural_desc_iff in hnat.
-    rewrite Forall_forall in hnat.
-    specialize hnat with (1 := sh_at_in i).
-    rewrite Forall_forall in hnat.
+    intros h hin.
+    rewrite on_all_vrs_iff in h.
+    rewrite Forall_forall in h.
+    specialize h with (1 := sh_at_in i).
+    rewrite Forall_forall in h.
     eauto.
   Qed.
+
+  Definition natural_desc :=
+    on_all_vrs (@v_natural sh_decl).
+
+  Definition reflect_desc :=
+    on_all_vrs (@v_reflect sh_decl).
 
 End ConcreteJdg.
 
@@ -725,7 +774,7 @@ Section ConcreteFacts.
 
   Context {sig T} {CS : ConcreteSyntax sig T} {sh : Shapes}.
   Context (desc : jdg_desc (T := T)).
-  Context (hnat : natural_desc).
+  Context (hnat : natural_desc) (hrefl : reflect_desc).
 
   #[local] Instance Sig_FMapDecl : FMap declF :=
     FMap_tuple _.
@@ -739,17 +788,21 @@ Section ConcreteFacts.
   #[local] Instance Sig_FuncJdg : ∀ i : Idx, Eq1Functor (jdgF i) :=
     λ _, Eq1Functor_tuple _.
 
-  #[local] Instance Sig_IMakeJdg : IMakeJdg Idx :=
-    λ i X d x, map_opt (λ vr, v_fun vr d x) (sh_var i).
+  #[local] Instance Sig_IVarJdg : IVarJdg Idx :=
+    λ i X d x j, ∃ vr, In vr (sh_var i) ∧ v_rel vr d x j.
 
-  #[local] Instance Sig_NatMake : ∀ i : Idx, NatFromProd (make_jdg i).
+  #[local] Instance Sig_NatVar : NatVarJdg.
   Proof.
-    intro i. constructor. intros.
-    unfold make_jdg, Sig_IMakeJdg.
-    unfold fmap, FMapComp, fmap, FMapList, Sig_FMapJdg, FMap_tuple.
-    rewrite map_map_opt. apply map_opt_ext_all. rewrite Forall_forall.
-    intros v hin.
-    eapply natural_desc_in. all: eassumption.
+    constructor.
+    - intros i X Y f d x j (vr & hvr & ej).
+      exists vr. split. 1: assumption.
+      apply v_rel_nat. 2: assumption.
+      eapply on_all_vrs_in. all: eassumption.
+    - intros i X Y f d x j hf (vr & hvr & hj).
+      apply v_rel_refl in hj as (j' & hj' & ->). 3: assumption.
+      2:{ eapply on_all_vrs_in. all: eassumption. }
+      exists j'. split. 1: reflexivity.
+      exists vr. intuition auto.
   Qed.
 
   (* Soundness of rules *)
@@ -937,17 +990,17 @@ Section ConcreteFacts.
     In vr (sh_var i) →
     var_rule_type J i vr.
   Proof.
-    intros hin Γ n d h.
-    rewrite option_all_rec_iff, option_all_forall. intros j ej.
+    intros hin Γ n.
+    rewrite v_pred_rel. intros d j hr h.
     unfold J. rewrite capply_curry.
     unfold Pf.
     eapply tvar.
     - eapply cinctx_inctx. eassumption.
-    - eapply in_map_opt. 1: eassumption.
-      eapply v_nat_some in ej.
-      2:{ eapply natural_desc_in. all: eassumption. }
-      rewrite <- ej.
-      rewrite rf_var. reflexivity.
+    - exists vr. split. 1: assumption.
+      eapply v_rel_nat with (f := creify) in hr.
+      2:{ eapply on_all_vrs_in. all: eassumption. }
+      rewrite rf_var in hr.
+      assumption.
   Qed.
 
   Definition wf_jdg {i s} ar m (j : mjdgd i s) :=
@@ -1061,8 +1114,9 @@ Section ConcreteFacts.
       cstyping Δ (rscomp' rshift σ) Γ →
       Forall_rec (λ i,
         Forall_rec (λ vr,
-          option_all_rec (capply (jdg_at Rs i Δ)) (
-            v_fun vr (dmap (csubstitute (rscomp' rshift σ)) d) (σ 0)
+          v_pred vr (σ 0) (λ d' j,
+            d' = dmap (csubstitute (rscomp' rshift σ)) d →
+            capply (jdg_at Rs i Δ) j
           )
         ) (sh_var i)
       ) (fin_all _) →
@@ -1469,7 +1523,7 @@ Section ConcreteFacts.
     Theorem jdg_complete : complete_jdg R.
     Proof.
       intros i Γ j.
-      induction 1 as [i me Γ r x hin hind ih hpred | i Γ n d j hd hin].
+      induction 1 as [i me Γ r x hin hind ih hpred | i Γ n d j hd hj].
       - cbn in hin. apply in_to_rules_inv in hin as (rd & hin & ->). cbn.
         eapply wf_desc_rule in hwf. 2: exact hin.
         eapply rules_type_rule with (Γ := cmap ceval Γ) in hrules.
@@ -1500,17 +1554,16 @@ Section ConcreteFacts.
           erewrite ev_inst_tuple in ih. 2: eassumption.
           exact ih.
         + eapply in_map in hp. specialize (hpred _ hp). assumption.
-      - unfold make_jdg, Sig_IMakeJdg in hin.
-        rewrite in_map_opt_iff in hin. destruct hin as (vr & ej & hin).
+      - destruct hj as (vr & hin & hr).
         eapply var_rules_all in hin as hh. 2: eauto.
-        red in hh. eapply inctx_cinctx in hd as hd'.
-        specialize hh with (1 := hd').
-        rewrite option_all_rec_iff, option_all_forall in hh.
-        apply hh.
-        eapply v_nat_some in ej.
-        2:{ eapply natural_desc_in. all: eassumption. }
-        rewrite <- ej.
-        rewrite ev_var. reflexivity.
+        red in hh.
+        specialize (hh (cmap ceval Γ) n).
+        rewrite v_pred_rel in hh.
+        eapply hh.
+        2:{ eapply inctx_cinctx. eassumption. }
+        eapply v_rel_nat with (f := ceval) in hr.
+        2:{ eapply on_all_vrs_in. all: eassumption. }
+        rewrite ev_var in hr. assumption.
     Qed.
 
   End Completeness.
@@ -1591,6 +1644,14 @@ Section ConcreteFacts.
       intro t. symmetry. apply ev_substitute.
     Qed.
 
+    Lemma injective_creify :
+      injective creify.
+    Proof.
+      intros x y e.
+      apply (f_equal ceval) in e.
+      rewrite !ev_rf in e. assumption.
+    Qed.
+
     Lemma cstyping_styping Δ σ Γ :
       cstyping Rs Δ σ Γ →
       styping (jsig := to_jdg_sig desc) (ctx_rf Δ) (λ k, creify (σ k)) (ctx_rf Γ).
@@ -1603,18 +1664,26 @@ Section ConcreteFacts.
         rewrite Forall_rec_iff, Forall_forall in hd.
         specialize hd with (1 := In_fin_all i).
         rewrite Forall_rec_iff, Forall_forall in hd.
-        unfold make_jdg, Sig_IMakeJdg in hj. rewrite in_map_opt_iff in hj.
-        destruct hj as (vr & ej & hin).
+        destruct hj as (vr & hin & hr).
         specialize hd with (1 := hin).
-        rewrite option_all_rec_iff, option_all_forall in hd.
-        unfold fmap, Sig_FMapDecl, FMap_tuple in ej.
-        rewrite <- (rf_subst_tuple (rscomp' rshift σ)) in ej.
-        rewrite <- (natural_desc_in _ _ hnat hin) in ej.
-        apply omap_some in ej as (j' & e & ->).
-        specialize hd with (1 := e).
+        rewrite v_pred_rel in hd.
+        unfold fmap, Sig_FMapDecl, FMap_tuple in hr.
+        rewrite <- (rf_subst_tuple (rscomp' rshift σ)) in hr.
+        eapply v_rel_refl in hr as (j' & hj' & ->).
+        2:{ eapply on_all_vrs_in. all: eassumption. }
+        2: apply injective_creify.
+        specialize hd with (1 := hj') (2 := eq_refl).
         apply hs in hd.
         unfold J in hd. rewrite capply_curry in hd.
         exact hd.
+    Qed.
+
+    Lemma injective_ceval :
+      injective ceval.
+    Proof.
+      intros x y e.
+      apply (f_equal creify) in e.
+      rewrite !rf_ev in e. assumption.
     Qed.
 
     Lemma styping_cstyping Δ σ Γ :
@@ -1628,13 +1697,13 @@ Section ConcreteFacts.
         intros i hin.
         rewrite Forall_rec_iff, Forall_forall.
         intros vr hvr.
-        rewrite option_all_rec_iff, option_all_forall. intros j' e.
-        rewrite (ev_subst_tuple (rscomp rshift σ)) in e.
-        rewrite <- (natural_desc_in _ _ hnat hvr) in e.
-        apply omap_some in e as (j & e' & ->).
+        rewrite v_pred_rel. intros d' j hj ->.
+        rewrite (ev_subst_tuple (rscomp rshift σ)) in hj.
+        eapply v_rel_refl in hj as (j' & hj' & ->).
+        2:{ eapply on_all_vrs_in. all: eassumption. }
+        2: apply injective_ceval.
         apply hcomplete. apply hd.
-        unfold make_jdg, Sig_IMakeJdg. eapply in_map_opt. 1: eassumption.
-        assumption.
+        exists vr. intuition auto.
     Qed.
 
     Lemma rf_ev_ctx Γ :
@@ -1702,9 +1771,3 @@ Section ConcreteFacts.
   End Preservation.
 
 End ConcreteFacts.
-
-(** Temporary for plugin compat *)
-
-Definition make_sel {decl jdg} (s : sel decl jdg) : var_desc decl jdg := {|
-  v_fun := λ X d x, Some (make s d x)
-|}.

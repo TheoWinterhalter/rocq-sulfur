@@ -119,10 +119,10 @@ Register JdgDesc.ob as sulfur.jdg.ob.
 Register JdgDesc.ob_pred as sulfur.jdg.ob_pred.
 Register JdgDesc.obligations as sulfur.jdg.obligations.
 Register JdgDesc.natural_desc as sulfur.jdg.natural_desc.
+Register JdgDesc.reflect_desc as sulfur.jdg.reflect_desc.
 Register JdgDesc.obls_ok as sulfur.jdg.obls_ok.
 Register JdgDesc.shapes as sulfur.jdg.shapes.
 Register JdgDesc.jshape_of as sulfur.jdg.jshape_of.
-Register JdgDesc.make_sel as sulfur.jdg.make_sel.
 Register JdgDesc.jdg_type as sulfur.jdg.jdg_type.
 Register JdgDesc.Idx as sulfur.jdg.jidx.
 Register JdgDesc.jdg_at as sulfur.jdg.jdg_at.
@@ -140,6 +140,8 @@ Register JdgShape.posS as sulfur.jdg.posS.
 Register JdgDesc.hrule as sulfur.jdg.hrule.
 Register JdgDesc.rule_type as sulfur.jdg.rule_type.
 Register JdgDesc.var_rule_type as sulfur.jdg.var_rule_type.
+Register JdgDesc.vdesc as sulfur.jdg.vdesc.
+Register JdgDesc.var_law as sulfur.jdg.var_law.
 Register JdgDesc.facts as sulfur.jdg.facts.
 Register JdgDesc.preserve_subst_jdg as sulfur.jdg.preserve_subst_jdg.
 Register JdgDesc.gen_preserve_subst as sulfur.jdg.gen_preserve_subst.

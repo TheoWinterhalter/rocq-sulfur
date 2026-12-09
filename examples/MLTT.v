@@ -3,7 +3,7 @@
 From Stdlib Require Import Utf8.
 From Sulfur Require Import Prelude Sig Renamings All.
 From Sulfur Require Import ParamSyntax Judgments.
-From Sulfur Require Import ConcreteSyntax JdgDesc.
+From Sulfur Require Import ConcreteSyntax JdgDesc JdgTac.
 
 Sulfur Syntax tm :=
 | tTy : nat → tm
@@ -108,7 +108,8 @@ Proof.
   split.
   - induction 1. 1: constructor.
     econstructor. 1: eauto.
-    cbn. split. 1: constructor. all: auto.
+    cbn. split. 1: constructor.
+    intros ? ->. assumption.
   - induction 1. 1: constructor.
     econstructor. 1: eauto.
     cbn in *. intuition eauto.

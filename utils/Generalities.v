@@ -313,3 +313,6 @@ Proof.
       intros (a & ea & [-> | hin]). 2: firstorder.
       congruence.
 Qed.
+
+Definition injective [A B] (f : A → B) :=
+  ∀ a b, f a = f b → a = b.

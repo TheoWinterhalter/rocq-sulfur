@@ -14,8 +14,7 @@ Sulfur Syntax tm :=
 
 Sulfur Judgment conv : tm → tm → tm → Prop
   with context Γ of tm * option tm
-  (* TODO: Handle below *)
-  (* with variable x A (Some b) ↦ conv x b A *)
+  with variable x A (Some b) ↦ conv x b A
 :=
 | beta A (B b : tm → tm) u :
     ⟨ x ↦ (A, None) ⊢ typing (b x) (B x) ⟩ ;
@@ -107,25 +106,44 @@ with typing : tm → tm → Prop
     ─────────────────────────────────────
     typing t A'.
 
+Instance: conv_reflect.
+Proof.
+  red. JdgTac.split_conj. 2: JdgTac.v_refl_tac.
+  intros ?X ?Y ?f ?x d ?K ?hf h * e.
+  JdgTac.destr_tuple d.
+  inversion e. destruct d0. 2: discriminate.
+  inversion H1. auto.
+Qed.
+
 Abbreviation ctx := (list (tm * option tm)).
 
 (* Equivalent typing of substitution *)
 Inductive styping (Δ : ctx) | (σ : nat → tm) : ctx → Prop :=
 | styping_nil : styping σ []
-| styping_cons Γ A body :
+| styping_assum Γ A :
     styping (λ k, σ (S k)) Γ →
     typing Δ (σ 0) (substitute (rscomp rshift σ) A) →
-    styping σ ((A, body) :: Γ).
+    styping σ ((A, None) :: Γ)
+| styping_def Γ A b :
+    styping (λ k, σ (S k)) Γ →
+    typing Δ (σ 0) (substitute (rscomp rshift σ) A) →
+    conv Δ (σ 0) (substitute (rscomp rshift σ) b) (substitute (rscomp rshift σ) A) →
+    styping σ ((A, Some b) :: Γ).
 
 Lemma styping_iff Δ σ Γ :
   styping Δ σ Γ ↔ cstyping (conv, (typing, tt)) Δ σ Γ.
 Proof.
   split.
   - induction 1. 1: constructor.
-    econstructor. 1: eauto.
-    cbn. split. 1: constructor.
-    auto.
-  - induction 1 as [| Δ σ Γ [A body] h ih [_ h0]]. 1: constructor.
-    cbn in *.
-    econstructor. all: eauto.
+    + econstructor. 1: eauto.
+      cbn. split. 1: discriminate.
+      intros * e. inversion e. subst. auto.
+    + econstructor. 1: eauto.
+      cbn. split.
+      * intros * e. inversion e. subst. auto.
+      * intros * e. inversion e. subst. auto.
+  - induction 1 as [| Δ σ Γ [A [b |]] h ih [hc ht]]. 1: constructor.
+    all: cbn in *.
+    + econstructor. all: eauto.
+    + econstructor. all: eauto.
 Qed.

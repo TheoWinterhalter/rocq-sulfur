@@ -378,27 +378,35 @@ Section WithSignature.
 
   Context {jsig : jdg_sig}.
 
-  (** Variable rules (potentially none) *)
-  Class IMakeJdg :=
-    make_jdg : ∀ i : I, ∀ X, declF X → X → list (jdgF i X).
+  (** Variable rules as a relation between declarations and judgments *)
+  Class IVarJdg :=
+    var_jdg : ∀ (i : I) X, declF X → X → jdgF i X → Prop.
 
-  Context {InstIMakeJdg : IMakeJdg}.
-  Context `{NatMakeJdg : ∀ i : I, NatFromProd (make_jdg i)}.
+  Context {InstIVarJdg : IVarJdg}.
 
-  (* make_jdg is a natural transformation from (declF * Id) to jdgF *)
-
-  Lemma in_make_jdg_fmap i X Y (f : X → Y) d x j :
-    In j (make_jdg i Y (fmap declF f d) (f x)) ↔
-    ∃ j', In j' (make_jdg i X d x) ∧ j = fmap (jdgF i) f j'.
+  Lemma var_jdg_ext i X d x j d' x' :
+    var_jdg i X d x j →
+    d = d' →
+    x = x' →
+    var_jdg i X d' x' j.
   Proof.
-    pose proof (naturality_prod (η := make_jdg i) f d x) as e.
-    change (fmap _ f x) with (f x) in e.
-    rewrite <- e.
-    change (fmap _ f (make_jdg i X d x))
-    with (map (fmap (jdgF i) f) (make_jdg i X d x)).
-    rewrite in_map_iff.
-    firstorder eauto.
+    intros h -> ->. assumption.
   Qed.
+
+  Class NatVarJdg := {
+    var_jdg_map :
+      ∀ i X Y (f : X → Y) d x j,
+        var_jdg i X d x j →
+        var_jdg i Y (fmap declF f d) (f x) (fmap (jdgF i) f j) ;
+
+    var_jdg_map_inv :
+      ∀ i X Y (f : X → Y) d x j,
+        injective f →
+        var_jdg i Y (fmap declF f d) (f x) j →
+        ∃ j', j = fmap (jdgF i) f j' ∧ var_jdg i X d x j'
+  }.
+
+  Context {NatVar : NatVarJdg}.
 
   (** Derivation with the rules of the signature **)
   Section Derivation.
@@ -429,7 +437,7 @@ Section WithSignature.
 
     | tvar i (Γ : ctx declF) (n : nat) (d : declF term) j :
       Γ ∋ n : d →
-      In j (make_jdg i term d (E_var n)) →
+      var_jdg i term d (E_var n) j →
       Γ ⊢(i) j
 
     where "Γ ⊢( i ) j" := (proof i Γ j).
@@ -696,7 +704,7 @@ Section WithSignature.
       - unfold rename_jdg.
         econstructor.
         + eapply rename_in. all: eassumption.
-        + apply in_make_jdg_fmap with (x := E_var n). eauto.
+        + apply var_jdg_map with (x := E_var n). assumption.
     Qed.
 
     Corollary weaken_typing i Γ j A :
@@ -841,7 +849,7 @@ Section WithSignature.
     | styping_cons Δ σ Γ d :
       Δ ⊢s rscomp rshift σ : Γ →
       (∀ i j,
-        In j (make_jdg i term (fmap _ (substitute (rscomp rshift σ)) d) (σ 0)) →
+        var_jdg i term (fmap _ (substitute (rscomp rshift σ)) d) (σ 0) j →
         Δ ⊢(i) j
       ) →
       Δ ⊢s σ : d::Γ
@@ -917,11 +925,11 @@ Section WithSignature.
       - apply ih. apply rscomp_proper. 1: reflexivity. assumption.
       - intros i j hj.
         apply H0.
-        eapply in_ext. 1: eassumption.
-        symmetry. f_equal. 2: apply Hσ.
-        apply rew_eq1. intros. intro.
-        apply substitute_proper. 2: reflexivity.
-        intro. apply Hσ.
+        eapply var_jdg_ext. 1: eassumption.
+        + symmetry. apply rew_eq1. intro.
+          apply substitute_proper. 2: reflexivity.
+          intro. apply Hσ.
+        + symmetry. apply Hσ.
     Qed.
 
     Lemma conv_stype_s Δ σ σ' Γ :
@@ -935,19 +943,19 @@ Section WithSignature.
     Lemma substitute_in i Δ Γ σ n d j :
       Γ ∋ n : d →
       Δ ⊢s σ : Γ →
-      In j (make_jdg i term (fmap _ (substitute σ) d) (σ n)) →
+      var_jdg i term (fmap _ (substitute σ) d) (σ n) j →
       Δ ⊢(i) j.
     Proof.
       intros HΓ Hσ hj.
       induction HΓ as [| ????? ih] in Δ, σ, Hσ, hj |- *.
       all: depelim Hσ.
-      - apply H. eapply in_ext. 1: eassumption.
-        f_equal. rewrite func_comp.
+      - apply H. eapply var_jdg_ext. 1: eassumption. 2: reflexivity.
+        rewrite func_comp.
         apply rew_eq1. intros x.
         apply subst_ren.
       - eapply ih. 1: eassumption.
-        eapply in_ext. 1: eassumption.
-        f_equal. rewrite func_comp.
+        eapply var_jdg_ext. 1: eassumption. 2: reflexivity.
+        rewrite func_comp.
         apply rew_eq1. intros x.
         apply subst_ren.
     Qed.
@@ -963,17 +971,19 @@ Section WithSignature.
       constructor.
       - apply ih.
       - intros i j hj.
-        eapply in_ext with (l' :=
-          make_jdg i term
-            (fmap declF (rename S)
-              (fmap declF (substitute (rscomp rshift σ)) d'))
-            (rename S (σ 0))
-        ) in hj.
+        eapply var_jdg_ext with
+          (d' :=
+            fmap declF (rename S) (fmap declF (substitute (rscomp rshift σ)) d')
+          )
+          (x' := rename S (σ 0))
+        in hj.
         2:{
-          f_equal. rewrite func_comp. apply rew_eq1. intro.
+          rewrite func_comp. apply rew_eq1. intro.
           rewrite ren_subst. reflexivity.
         }
-        apply in_make_jdg_fmap in hj as (j' & hj' & ->).
+        2: reflexivity.
+        apply var_jdg_map_inv in hj as (j' & -> & hj').
+        2: apply rename_rshift_inj.
         apply weaken_typing. eauto.
     Qed.
 
@@ -1040,7 +1050,7 @@ Section WithSignature.
       (* Case of a variable *)
       - unfold substitute_jdg.
         eapply substitute_in. 1,2: eassumption.
-        apply in_make_jdg_fmap with (x := E_var n). eauto.
+        apply var_jdg_map with (x := E_var n). eauto.
     Qed.
 
   End Substitutions.
@@ -1067,7 +1077,7 @@ Notation "Γ ⊢( i ) j" := (proof i Γ j) (at level 70).
 Notation "Δ ⊢r ρ : Γ" := (rtyping Δ ρ Γ) (at level 70, ρ at level 50).
 Notation "Δ ⊢s σ : Γ" := (styping Δ σ Γ) (at level 70, σ at level 50).
 
-Arguments IMakeJdg (_) {_ _}.
+Arguments IVarJdg (_) {_ _}.
 
 Arguments RenJSig {_ _ _ _ _} (_).
 Arguments SubstJSig {_ _ _ _ _ _} (_) {_}.
