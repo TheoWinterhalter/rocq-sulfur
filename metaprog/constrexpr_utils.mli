@@ -57,8 +57,8 @@ val untyped : Names.Id.t list -> Constrexpr.local_binder_expr
 (** [is_ident x e] tells whether [e] is the identifier [x]. *)
 val is_ident : Names.Id.t -> Constrexpr.constr_expr -> bool
 
-(** [arrows ty] is the domains and the codomain of [A1 → ... → An → B]:
-  [->] parses as a product, [→] as the notation of [Utf8_core]. *)
+(** [arrows ty] is the domains and the codomain of [A1 → ... → An → B].
+  It handles both [->] and [→] notations. *)
 val arrows :
   Constrexpr.constr_expr -> Constrexpr.constr_expr list * Constrexpr.constr_expr
 

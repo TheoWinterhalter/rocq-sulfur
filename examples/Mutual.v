@@ -5,15 +5,15 @@ From Sulfur Require Import All.
 Import ListNotations.
 
 Sulfur Syntax tm :=
-| tTy : nat → tm
-| tPi : tm → (tm → tm) → tm
-| tlam : tm → (tm → tm) → tm
-| tapp : tm → tm → tm
-| tax : tm → tm.
+| tTy : nat -> tm
+| tPi : tm -> (tm -> tm) -> tm
+| tlam : tm -> (tm -> tm) -> tm
+| tapp : tm -> tm -> tm
+| tax : tm -> tm.
 
-Sulfur Judgment j1 : tm → tm → Prop
+Sulfur Judgment j1 : tm -> tm -> Prop
   with context Γ of tm
-  with variable x A ↦ j1 x A
+  with variable x A => j1 x A
 :=
 | from2 t A :
   j2 t t A
@@ -26,9 +26,9 @@ Sulfur Judgment j1 : tm → tm → Prop
   ──────────────
   j1 t A
 
-with j2 : tm → tm → tm → Prop
+with j2 : tm -> tm -> tm -> Prop
   with context Δ
-  with variable x A ↦ j2 x x A
+  with variable x A => j2 x x A
 :=
 | from1 t A :
   j1 t A ;
