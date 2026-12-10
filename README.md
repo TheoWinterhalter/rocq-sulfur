@@ -157,6 +157,12 @@ Sulfur offers a substitution simplification tactic, called `ssimpl` (for
 Sulfur simplifier). It works on any expression featuring terms with renamings
 or substitutions that can be simplified. It fails otherwise.
 
+`ssimpl` will unfold definitions in the `ssimpl_unfold` database, populated as
+follows:
+```rocq
+#[export] Hint Unfold my_lifting : ssimpl_unfold.
+```
+
 ## Credits
 
 Sulfur represents practical and theoretical work, conducted by several people,

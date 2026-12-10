@@ -2,6 +2,18 @@ open Prelude
 open Signature
 module C = Constants
 
+(** Unfold the constants of the [ssimpl_unfold] hint database in [t]. *)
+let sunfold (t : EConstr.t) : EConstr.t Proofview.tactic =
+  monad_run_tactic @@ fun env sigma ->
+  let db = Hints.searchtable_map "ssimpl_unfold" in
+  let _, consts, _ = Hints.Hint_db.unfolds db in
+  let occs =
+    Names.Cset_env.fold (fun c occs ->
+      (Locus.AllOccurrences, Evaluable.EvalConstRef c) :: occs
+    ) consts []
+  in
+  (sigma, Tacred.unfoldn occs env sigma t)
+
 (** Call tactic [simpl_term_one] defined in Ltac2. *)
 let simpl_term_one (sign : EConstr.t) (t1 : EConstr.t) :
     (EConstr.t * EConstr.t) Proofview.tactic =
@@ -16,6 +28,7 @@ let simpl_term_one (sign : EConstr.t) (t1 : EConstr.t) :
 let simpl_term_zero (sign : signature) (ops : ops_all) (t0 : EConstr.t) :
     (EConstr.t * EConstr.t) Proofview.tactic =
   let open PVMonad in
+  let* t0 = sunfold t0 in
   (* Reify Level 0 -> Level 1. *)
   let* t1, p1 = monad_run_tactic @@ Reification.reify_term sign ops t0 in
   (* Simplify on level 1. *)
@@ -53,6 +66,7 @@ let simpl_subst_one (sign : EConstr.t) (s1 : EConstr.t) :
 let simpl_subst_zero (sign : signature) (ops : ops_all) (s0 : EConstr.t) :
     (EConstr.t * EConstr.t) Proofview.tactic =
   let open PVMonad in
+  let* s0 = sunfold s0 in
   (* Reify Level 0 -> Level 1. *)
   let* s1, p1 = monad_run_tactic @@ Reification.reify_subst sign ops s0 in
   (* Simplify on level 1. *)
