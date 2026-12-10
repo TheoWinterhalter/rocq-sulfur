@@ -89,7 +89,7 @@ let rec arrows (ty : constr_expr) : constr_expr list * constr_expr =
     in
     let ds, c = arrows c in
     (List.concat_map dom bs @ ds, c)
-  | CNotation (_, (_, "_ → _"), ([ d ; c ], _, _, _)) ->
+  | CNotation (_, (_, ("_ -> _" | "_ → _")), ([ d ; c ], _, _, _)) ->
     let ds, c = arrows c in
     (d :: ds, c)
   | _ -> ([], ty)
