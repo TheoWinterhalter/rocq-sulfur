@@ -59,7 +59,7 @@ Create Rewrite HintDb red.
 Create Rewrite HintDb seval.
 Create Rewrite HintDb ssimpl_topdown.
 Create Rewrite HintDb ssimpl_outermost.
-Create Rewrite HintDb ssimpl_unfold.
+Create HintDb ssimpl_unfold.
 
 (** Decidable equality for enumerable types *)
 
