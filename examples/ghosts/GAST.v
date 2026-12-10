@@ -43,10 +43,6 @@ Time Sulfur Syntax term(Var) :=
 | bot : term
 | bot_elim : mode -> term -> term -> term.
 
-(* FIXME (should be automatic) *)
-Ltac2 Set sunfold_list as old :=
-  fun () => List.append (constants up_ren, up_subst) (old ()).
-
 From Ltac2 Require Import Rewrite.
 
 Ltac2 Set ssimpl_matches :=
