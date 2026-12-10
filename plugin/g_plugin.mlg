@@ -60,6 +60,7 @@ END
 
 VERNAC ARGUMENT EXTEND jdg_bar
 | [ "⟹" ] -> { () }
+| [ "==>" ] -> { () }
 | [ jdg_line ] -> { () }
 END
 
