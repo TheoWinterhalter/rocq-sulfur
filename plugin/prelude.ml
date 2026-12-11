@@ -267,3 +267,9 @@ let pattern_match (t : EConstr.t) (cases : 'res case list)
       end
   in
   loop cases
+
+(** *** Generic utility *)
+
+(** Append string to name *)
+let suffix (name : Names.Id.t) (s : string) : Names.Id.t =
+  Names.Id.of_string_soft (Names.Id.to_string name ^ s)

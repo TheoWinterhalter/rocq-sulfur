@@ -127,9 +127,6 @@ type family = {
 let indices (d : desc) : int list = List.init (List.length d.d_names) Fun.id
 let idx (d : desc) (k : int) : EConstr.t = fin (List.length d.d_names) k
 
-let suffix (name : Names.Id.t) (s : string) : Names.Id.t =
-  Names.Id.of_string_soft (Names.Id.to_string name ^ s)
-
 (** The shared lemmas are named after the first judgment *)
 let shared (d : desc) (s : string) : string =
   Names.Id.to_string d.d_name ^ s
@@ -154,23 +151,15 @@ let ctor (f : family) (k : int) (i : int) : EConstr.t =
 let reduce (transparent : Names.Constant.t list) (t : EConstr.t) : EConstr.t m =
   reduce_only transparent t
 
-(** The names of the constructors of the variable rules [vrs] of judgment
-  [name]: as given, or [R_var] for a single rule, [R_var{n}] otherwise *)
-let var_names (name : Names.Id.t) (vrs : var_rule list) : Names.Id.t list =
-  let default m =
-    match vrs with
-    | [ _ ] -> suffix name "_var"
-    | _ -> suffix name ("_var" ^ string_of_int (m + 1))
-  in
-  List.mapi (fun m vr -> Option.default (default m) vr.v_name) vrs
-
 (** The description [desc] of the judgments [jdg], read *)
 let read_desc (jdg : jdg) (d_term : EConstr.t) : desc =
   monad_run begin
     let* desc_ty = typecheck d_term None in
     let* d_sg, d_ty, d_sh = decode_sig desc_ty in
     let* d_cs = resolve_tc (apps (mkglob' C.CS.typ) [| d_sg ; d_ty |]) in
-    let* d_cl = resolve_tc (apps (mkglob' C.CS.laws) [| d_sg ; d_ty ; d_cs |]) in
+    let* d_cl =
+      resolve_tc (apps (mkglob' C.CS.laws) [| d_sg ; d_ty ; d_cs |])
+    in
     let* terms = decode_desc d_term in
     let d_rules =
       List.map2 (fun sj ts ->
@@ -185,7 +174,7 @@ let read_desc (jdg : jdg) (d_term : EConstr.t) : desc =
         let* vrs =
           decode_list (apps (mkglob' C.Jdg.sh_var) [| d_sh ; fin n k |])
         in
-        ret (List.combine (var_names sj.sj_name sj.sj_vrs) vrs)
+        ret (List.combine (List.map (fun vr -> vr.v_name) sj.sj_vrs) vrs)
       ) jdg.j_jdgs
     in
     ret @@ {
@@ -760,11 +749,11 @@ let generate_rules (pj : pjdg) : unit =
   let name = Names.Id.to_string jdg.j_name in
   let laws =
     List.map (fun sj ->
-      List.map2 (fun x vr ->
-        lemma (Names.Id.to_string x ^ "_law")
+      List.map (fun vr ->
+        lemma (Names.Id.to_string vr.v_name ^ "_law")
           (var_law_expr jdg sj vr)
           (run_ltac "JdgTac" "var_law_tac" [])
-      ) (var_names sj.sj_name sj.sj_vrs) sj.sj_vrs
+      ) sj.sj_vrs
     ) jdg.j_jdgs
   in
   let shapes = def (name ^ "_shapes") (pretype (shapes_expr jdg laws)) in
