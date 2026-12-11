@@ -31,7 +31,7 @@ type arg =
 | Func of Constrexpr.constr_expr * arg
 
 type var_rule = {
-  v_name : Names.Id.t option ;
+  v_name : Names.Id.t ;
   v_var : Names.Id.t ;
   v_pats : Constrexpr.constr_expr list ;
   v_concl : Constrexpr.constr_expr
@@ -187,7 +187,12 @@ let comp_string na n =
   List.init n (fun i -> na ^ string_of_int (i+1))
   |> String.concat " "
 
-let of_pvar_rule jctx jdecl names k ncomp vr =
+(** The names of the constructors of the variable rules *)
+let default_var_name is_sing name i =
+  if is_sing then suffix name "_var"
+  else suffix name ("_var" ^ string_of_int (i + 1))
+
+let of_pvar_rule jctx jdecl names k ncomp default vr =
   let jname = List.nth names k in
   let what =
     match vr.vr_name with
@@ -206,6 +211,7 @@ let of_pvar_rule jctx jdecl names k ncomp vr =
       ncomp
       (comp_string "p" ncomp)
   end ;
+  let v_name = Option.default default vr.vr_name in
   let named = List.concat_map Cexpr.pattern_vars vr.vr_pats in
   let fresh = Cexpr.freshen (Names.Id.Set.of_list (vr.vr_var :: named)) in
   let v_pats = List.map (Cexpr.name_holes (fun () -> fresh "d")) vr.vr_pats in
@@ -214,15 +220,21 @@ let of_pvar_rule jctx jdecl names k ncomp vr =
       "Sulfur Judgment: the variable %s cannot also be a component."
       (Names.Id.to_string vr.vr_var)
   end ;
-  { v_name = vr.vr_name ; v_var = vr.vr_var ; v_pats ; v_concl = vr.vr_concl }
+  { v_name ; v_var = vr.vr_var ; v_pats ; v_concl = vr.vr_concl }
 
 let of_pblock sort names ncomp k (pb : pblock) =
   let sj_name = pb.pb_header.ph_name in
   let sj_ctx = pb.pb_header.ph_ctx in
+  let is_sing =
+    match pb.pb_header.ph_vrs with
+    | [ _ ] -> true
+    | _ -> false
+  in
+  let default = default_var_name is_sing sj_name in
   let sj_vrs =
-    List.map
-      (of_pvar_rule sj_ctx pb.pb_header.ph_decl names k ncomp)
-      pb.pb_header.ph_vrs
+    List.mapi (fun i ->
+      of_pvar_rule sj_ctx pb.pb_header.ph_decl names k ncomp (default i)
+    ) pb.pb_header.ph_vrs
   in
   let sj_args = to_args sort pb.pb_header.ph_type in
   let sj_rules = List.map (of_prule sort names k) pb.pb_rules in
