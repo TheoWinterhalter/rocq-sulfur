@@ -1,10 +1,8 @@
-(** Lemmas related to judgments *)
+(** Lemmas and inductive types related to judgments *)
 
 open Prelude
-open Jdg_parse
 open Jdg_check
 open Jdg_desc
-open Jdg_expr
 module C = Constants
 
 (** The inductives, mutual, each with its variable rules first.

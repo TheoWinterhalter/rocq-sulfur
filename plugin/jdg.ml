@@ -10,14 +10,9 @@
 open Prelude
 open Jdg_parse
 open Jdg_check
-open Jdg_lemmas
 open Jdg_expr
-module C = Constants
+open Jdg_lemmas
 
-(** [Sulfur Judgment header := rules with ...]: the shapes are declared as the
-  instance [R_shapes], the description as [R_desc] (with the local
-  definitions substituted), then handled as above.
-*)
 let generate_rules (pj : pjdg) : unit =
   let jdg = of_pjdg pj in
   let name = Names.Id.to_string jdg.j_name in

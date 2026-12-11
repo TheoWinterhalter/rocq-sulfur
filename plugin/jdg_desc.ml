@@ -1,7 +1,6 @@
 (** Judgment descriptions *)
 
 open Prelude
-open Jdg_parse
 open Jdg_check
 module C = Constants
 
