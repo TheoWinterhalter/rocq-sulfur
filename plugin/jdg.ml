@@ -148,10 +148,6 @@ let stmt (d : desc) (f : family) (s : Names.GlobRef.t Lazy.t) : EConstr.t m =
 let ctor (f : family) (k : int) (i : int) : EConstr.t =
   mkctor ((f.f_mind, k), i)
 
-(** Reduce a statement, unfolding only [transparent] *)
-let reduce (transparent : Names.Constant.t list) (t : EConstr.t) : EConstr.t m =
-  reduce_only transparent t
-
 (** The description [desc] of the judgments [jdg], read *)
 let read_desc (jdg : jdg) (d_term : EConstr.t) : desc =
   monad_run begin
@@ -238,7 +234,7 @@ let declare_inductives (d : desc) : family =
       let* transparent = transparent_constants d in
       let* arities =
         List.monad_map (fun k ->
-          reduce transparent (app (jdg_type d) (idx d k))
+          reduce_only transparent (app (jdg_type d) (idx d k))
         ) (indices d)
       in
       ret (transparent, arities)
@@ -252,12 +248,12 @@ let declare_inductives (d : desc) : family =
   in
   let on_family f inds = f (family (List.map EConstr.mkVar inds)) in
   let var_type (r : EConstr.t) (k : int) vr : EConstr.t m =
-    reduce transparent @@
+    reduce_only transparent @@
     apps (jdg d C.Jdg.var_rule_type) [| r ; idx d k ; vr |]
   in
   let rule_type (r : EConstr.t) k (rd : grule) : EConstr.t m =
     let* t =
-      reduce transparent (
+      reduce_only transparent (
         apps (jdg d C.Jdg.rule_type) [| r ; idx d k ; rd.gr_term |]
       )
     in
@@ -412,7 +408,7 @@ let obligations_class (d : desc) (f : family) (o : obligations) :
       def (shared d "_obligations") begin
         let* desc_const = head_const d.d_term in
         let* t =
-          reduce (Option.List.cons desc_const f.f_transparent)
+          reduce_only (Option.List.cons desc_const f.f_transparent)
             (apps (jdg d C.Jdg.obligations) [| d.d_term ; f.f_rs ; o.o_term |])
         in
         rename_obls t
@@ -429,7 +425,7 @@ let vrule_class name (d : desc) (f : family) cond tac : Names.Constant.t option 
   else begin
     let cls =
       def (shared d name) @@
-      reduce f.f_transparent (app (mkglob' cond) d.d_sh)
+      reduce_only f.f_transparent (app (mkglob' cond) d.d_sh)
     in
     Record.declare_existing_class (Names.GlobRef.ConstRef cls) ;
     let inst =
@@ -478,7 +474,7 @@ let subst_lemmas (d : desc) (f : family) ~facts : unit =
           [ C.Jdg.preserve_subst_jdg ; C.CS.csubstitute ])
     in
     let* concl =
-      reduce (extra @ f.f_transparent) @@
+      reduce_only (extra @ f.f_transparent) @@
       apps (jdg d C.Jdg.preserve_subst_jdg) [| f.f_rs ; idx d k |]
     in
     prod_class "hnat" natural @@
