@@ -7,13 +7,6 @@ Sulfur Syntax tm :=
 | tlam : (tm → tm) → tm
 | tapp : tm → tm → tm.
 
-From Ltac2 Require Import Rewrite.
-Ltac2 Set ssimpl_matches :=
-  fun () =>
-    Strategy.choice
-      (Strategy.matches pat:(rename _ _))
-      (Strategy.matches pat:(substitute _ _)).
-
 Goal ∀ σ t u,
   substitute σ (tapp t u) = tapp (substitute σ t) (substitute σ u).
 Proof.
