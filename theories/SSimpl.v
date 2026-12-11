@@ -8,19 +8,19 @@ Module E := ExplicitSyntax.
 Module Simp := Simplification.
 Module Clean := Cleanup.
 
-(*********************************************************************************)
+(******************************************************************************)
 (** *** Simplifying level one terms/substitutions. *)
-(*********************************************************************************)
+(******************************************************************************)
 
 (** Reduction flags to unfold all (level 2 -> level 1) evaluation
     functions (LevelTwo.v). *)
 Ltac2 red_flags_eval () : RedFlags.t :=
-  red_flags:(beta iota delta
-    [E.eeval E.seval E.eeval_functional E.seval_functional
-     E.reval E.qeval E.reval_functional E.qeval_functional
-     E.assign_qnat E.assign_ren E.assign_term E.assign_subst
-     E.list_nth
-     ]).
+  red_flags:(beta iota delta [
+    E.eeval E.seval E.eeval_functional E.seval_functional
+    E.reval E.qeval E.reval_functional E.qeval_functional
+    E.assign_qnat E.assign_ren E.assign_term E.assign_subst
+    E.list_nth
+  ]).
 
 (** Simplify a level one term. Returns [(t1', eq)] where [eq : t1 = t1'].  *)
 Ltac2 simpl_term_one (sig : constr) (t1 : constr) : constr * constr :=
@@ -45,7 +45,8 @@ Ltac2 simpl_term_one (sig : constr) (t1 : constr) : constr * constr :=
   in
   (t1', eq1).
 
-(** Simplify a level one substitution. Returns [(s1', eq)] where [eq : s1 =₁ s1'].*)
+(** Simplify a level one substitution.
+  Returns [(s1', eq)] where [eq : s1 =₁ s1']. *)
 Ltac2 simpl_subst_one (sig : constr) (s1 : constr) : constr * constr :=
   (*printf "s1: %t" s1;*)
   (* Reify Level 1 -> Level 2. *)
@@ -68,9 +69,9 @@ Ltac2 simpl_subst_one (sig : constr) (s1 : constr) : constr * constr :=
   in
   (s1', eq1).
 
-(*********************************************************************************)
+(******************************************************************************)
 (** *** Load the plugin. *)
-(*********************************************************************************)
+(******************************************************************************)
 
 Declare ML Module "rocq-sulfur.plugin".
 
@@ -101,95 +102,24 @@ Ltac2 ssimpl0 idopt :=
 Ltac2 Abbreviation ssimpl := ssimpl0 None.
 Ltac2 Notation "ssimpl" "in" h(ident) := ssimpl0 (Some h).
 
-(*
-(*********************************************************************************)
-(** *** Boilerplate for [ssimpl]. *)
-(*********************************************************************************)
-
-(** [Simplification x y] expresses the fact that [x] simplifies into [y].
-    Typically [x] is a ground term and [y] is an evar, and a proof of
-    [Simplification x y] instantiates [y] with a simplified version of [x]. *)
-
-Class NatSimplification (x y : nat) :=
-  MkNatSimplification { nat_simplification : x = y }.
-
-Class RenSimplification (x y : nat -> nat) :=
-  MkRenSimplification { ren_simplification : x =₁ y }.
-
-Class TermSimplification {T} (x y : T) :=
-  MkTermSimplification { term_simplification : x = y }.
-
-Class SubstSimplification {T} (x y : nat -> T) :=
-  MkSubstSimplification { subst_simplification : x =₁ y }.
-
-(** Helper function for [solve_simplification] which might leave unsolved
-    typeclass instances as shelved goals. *)
-Ltac2 solve_simplification_aux () :=
-  lazy_match! Control.goal () with
-  | TermSimplification ?t0 _ =>
-    (*printf "-------------------------------------";
-    printf "t := %t" t0;*)
-    let (t0', eq0) := simpl_term_zero t0 in
-    (*printf "t' := %t" t0';*)
-    exact (MkTermSimplification _ $t0 $t0' $eq0)
-  (*| RenSimplification ?r1 _ =>
-    let (r1', eq1) := simpl_ren_one r1 in
-    exact (MkRenSimplification _ $r1 $r1' $eq1)*)
-  | SubstSimplification ?s0 _ =>
-    let (s0', eq0) := simpl_subst_zero s0 in
-    exact (MkSubstSimplification _ $s0 $s0' $eq0)
-  end.
-
-(** Solve a goal of the form [TermSimplification ?t _] or [SubstSimplification ?s _]. *)
-Ltac solve_simplification :=
-  ltac2:(solve_simplification_aux ()).
-*)
-
-(*********************************************************************************)
+(******************************************************************************)
 (** *** [ssimpl]. *)
-(*********************************************************************************)
+(******************************************************************************)
 
-(** Unfold constants related to terms and substitutions, typically before [ssimpl]. *)
+(** Unfold constants related to terms and substitutions, done by [ssimpl]. *)
 Ltac sunfold := autounfold with ssimpl_unfold.
 
-(*
-(** Topdown version of [ssimpl]. *)
-Ltac ssimpl_topdown :=
-  (rewrite_strat (topdown (hints ssimpl_topdown))) ; [| solve_simplification ..].
-
-(** Outermost version of [ssimpl]. *)
-Ltac ssimpl_outermost :=
-  (rewrite_strat (outermost (hints ssimpl_outermost))) ; [| solve_simplification ..].
-*)
 (** Simplify in the goal. *)
 Ltac ssimpl := ltac2:(ssimpl).
-  (* repeat sunfold ;
-  repeat ssimpl_topdown ;
-  repeat ssimpl_outermost. *)
 
-(*********************************************************************************)
+(******************************************************************************)
 (** *** [ssimpl in H]. *)
-(*********************************************************************************)
+(******************************************************************************)
 
-(** Unfold constants related to terms and substitutions, typically before [ssimpl in H]. *)
-Tactic Notation "sunfold" "in" hyp(H) := autounfold with ssimpl_unfold in H.
-
-(*
-(** Topdown version of [ssimpl in H]. *)
-Tactic Notation "ssimpl_topdown" "in" hyp(H) :=
-  (rewrite_strat (topdown (hints ssimpl_topdown)) in H) ; [| solve_simplification ..].
-
-(** Outermost version of [ssimpl in H]. *)
-Tactic Notation "ssimpl_outermost" "in" hyp(H) :=
-  (rewrite_strat (outermost (hints ssimpl_outermost)) in H) ; [| solve_simplification ..].
-*)
+Tactic Notation "sunfold" "in" hyp(H) :=
+  autounfold with ssimpl_unfold in H.
 
 (** Simplify in a hypothesis [H]. *)
 Tactic Notation "ssimpl" "in" hyp(H) :=
   let k := ltac2:(h |- ssimpl0 (Some (Option.get (Ltac1.to_ident h)))) in
   k H.
-  (* repeat sunfold in H ;
-  repeat ssimpl_topdown in H ;
-  repeat ssimpl_outermost in H. *)
-
-(** Tests... *)
