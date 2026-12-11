@@ -92,13 +92,10 @@ let generate (psign : psignature) : unit =
 (**************************************************************************************)
 
 (** [define_ltac2 name body] declares an Ltac2 tactic named [name], with type
-    [constr -> constr * constr], which is implemented by [body].
-
-    You must write the following in a .v file before calling the tactic from Ltac2:
-    [Ltac2 @external my_tac : constr -> constr * constr := "rocq-sulfur.plugin" "name"] *)
-let define_ltac2 (name : string)
-    (body : signature -> ops_all -> EConstr.t -> (EConstr.t * EConstr.t) Proofview.tactic)
-    : unit =
+  [constr -> r], which is implemented by [body].
+  Accessible with [Ltac2 @external]. *)
+let define_ltac2 (name : string) (r : 'r Ltac2_plugin.Tac2ffi.repr)
+  (body : signature -> ops_all -> EConstr.t -> 'r Proofview.tactic) =
   let open Ltac2_plugin in
   let open Tac2externals in
   let open Tac2ffi in
@@ -114,9 +111,13 @@ let define_ltac2 (name : string)
   in
   define
     Tac2expr.{ mltac_plugin = "rocq-sulfur.plugin"; mltac_tactic = name }
-    (constr @-> tac (pair constr constr))
+    (constr @-> tac r)
     ocaml_tactic
 
 let () =
-  define_ltac2 "simpl_term_zero" Simplification.simpl_term_zero;
-  define_ltac2 "simpl_subst_zero" Simplification.simpl_subst_zero
+  let open Ltac2_plugin.Tac2ffi in
+  define_ltac2 "simpl_term_zero" (pair constr constr)
+    Simplification.simpl_term_zero ;
+  define_ltac2 "simpl_subst_zero" (pair constr constr)
+    Simplification.simpl_subst_zero ;
+  define_ltac2 "is_sulfur_redex" bool Simplification.is_sulfur_redex

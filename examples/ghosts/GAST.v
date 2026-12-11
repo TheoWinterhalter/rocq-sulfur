@@ -42,11 +42,3 @@ Time Sulfur Syntax term(Var) :=
 
 | bot : term
 | bot_elim : mode -> term -> term -> term.
-
-From Ltac2 Require Import Rewrite.
-
-Ltac2 Set ssimpl_matches :=
-  fun () =>
-    Strategy.choice
-      (Strategy.matches pat:(rename _ _))
-      (Strategy.matches pat:(substitute _ _)).

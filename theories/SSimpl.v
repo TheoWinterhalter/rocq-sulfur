@@ -74,22 +74,29 @@ Ltac2 simpl_subst_one (sig : constr) (s1 : constr) : constr * constr :=
 
 Declare ML Module "rocq-sulfur.plugin".
 
-Ltac2 @external simpl_term_zero : constr -> constr * constr := "rocq-sulfur.plugin" "simpl_term_zero".
-Ltac2 @external simpl_subst_zero : constr -> constr * constr := "rocq-sulfur.plugin" "simpl_subst_zero".
+Ltac2 @external simpl_term_zero : constr -> constr * constr :=
+  "rocq-sulfur.plugin" "simpl_term_zero".
+
+Ltac2 @external simpl_subst_zero : constr -> constr * constr :=
+  "rocq-sulfur.plugin" "simpl_subst_zero".
+
+Ltac2 @external is_sulfur_redex : constr -> bool :=
+  "rocq-sulfur.plugin" "is_sulfur_redex".
 
 Import Strategy.
 
 Ltac2 sulfur_simpl_term_rename carrier lhs _rel :=
-  let (rhs, prf) := simpl_term_zero lhs in
-  if Constr.equal lhs rhs then Fail
-  else Success { rel := '(@eq $carrier); rhs ; prf }.
-
-Ltac2 mutable ssimpl_matches () : Strategy.t := Strategy.fail.
+  if is_sulfur_redex lhs then
+    let (rhs, prf) := simpl_term_zero lhs in
+    if Constr.equal lhs rhs then Fail
+    else Success { rel := '(@eq $carrier); rhs ; prf }
+  else Fail.
 
 Ltac2 ssimpl0 idopt :=
   (* rewrite_strat should be focused but that's not documented *)
   Control.enter (fun () =>
-  rewrite_strat (bottomup (seq (ssimpl_matches ()) (tactic sulfur_simpl_term_rename))) idopt).
+    rewrite_strat (bottomup (tactic sulfur_simpl_term_rename)) idopt
+  ).
 
 Ltac2 Abbreviation ssimpl := ssimpl0 None.
 Ltac2 Notation "ssimpl" "in" h(ident) := ssimpl0 (Some h).
