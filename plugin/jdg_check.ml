@@ -119,17 +119,16 @@ let of_prule sort names k (pr : prule) : rule =
 
 (** Context declaration for a block of judgments.
 
-  It comes from the [with context Γ of d] of the first judgment, for which it
-  is mandatory. Subsequent judgments may mention it again, but only with
+  It comes from the [with context Γ of d] of the first judgment.
+  If it is not provided, then [unit] is assumed.
+  Subsequent judgments may mention it again, but only with
   syntactically equal declarations.
 *)
 let block_decl (hs : pheader list) : Constrexpr.constr_expr =
   let d =
     match (List.hd hs).ph_decl with
     | Some d -> d
-    | None ->
-      Log.error "Sulfur Judgment: the first judgment declares the context, \
-                 [with context Γ of d]."
+    | None -> Cexpr.gref' C.unit
   in
   List.iter (fun h ->
     match h.ph_decl with
