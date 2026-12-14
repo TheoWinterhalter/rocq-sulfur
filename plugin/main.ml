@@ -73,9 +73,9 @@ let register_sunfold_hints (sign : signature) (ops : ops_all) : unit =
 
 (** Main entry point for the plugin: generate the term inductive as well as level zero
     terms, operations, and lemmas. *)
-let generate (psign : psignature) : unit =
+let generate naming (psign : psignature) : unit =
   (* Check the pre-signature. *)
-  let sign = monad_run @@ check_psignature psign in
+  let sign = monad_run @@ check_psignature naming psign in
   (* Generate the term inductive. *)
   let term = monad_run @@ build_term sign in
   (* Generate the operations. *)

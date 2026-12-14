@@ -23,6 +23,8 @@ let generate (sign : signature) (ops : ops_all) : unit =
   let sg = mkconst osign.sign in
   let term = mkind oconc.term in
   let cref c = Names.GlobRef.ConstRef c in
+  let def n = def (sign.prefix ^ n) in
+  let lemma n = lemma (sign.prefix ^ n) in
   (* [reify (eval Kt e) = e]. *)
   let reify_eval_inv =
     lemma "reify_eval_inv" (build_reify_eval osign re) @@

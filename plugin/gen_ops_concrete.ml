@@ -172,6 +172,7 @@ let generate (sign : signature) (term : Names.Ind.t) : ops_concrete =
   let module M = Make (struct
     let sign = sign
   end) in
+  let def n = def (sign.prefix ^ n) in
   let rename = def "rename" ~kind:Decls.Fixpoint @@ M.build_rename term in
   let subst = def "subst" @@ M.build_subst term in
   let srcomp = def "srcomp" @@ M.build_srcomp term subst rename in

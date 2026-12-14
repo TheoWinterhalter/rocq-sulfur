@@ -179,6 +179,7 @@ let generate (sign : signature) (oconc : ops_concrete) (osign : ops_sign) : ops_
     let oconc = oconc
     let osign = osign
   end) in
+  let def n = def (sign.prefix ^ n) in
   let reify = def "reify" ~kind:Decls.Fixpoint @@ M.build_reify () in
   let sreify = def "sreify" @@ M.build_sreify reify in
   let eval_arg = def "eval_arg" @@ M.build_eval_arg () in

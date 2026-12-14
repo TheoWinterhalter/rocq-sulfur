@@ -253,6 +253,7 @@ let generate (s : signature) (ops_conc : ops_concrete) (ops_sign : ops_sign)
     let congr = congr
     let bij = bij
   end) in
+  let lemma n = lemma (s.prefix ^ n) in
   let eval_rename =
     lemma "eval_rename" (M.build_eval_rename ()) @@
     run_ltac "ParamSyntax" "sulfur_gen_eval_rename" [

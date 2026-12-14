@@ -402,6 +402,7 @@ let generate (s : signature) (ops_conc : ops_concrete) (ops_sign : ops_sign)
     let ops_sign = ops_sign
     let ops_re = ops_re
   end) in
+  let lemma n = lemma (s.prefix ^ n) in
   let congr_ctors =
     Array.init s.n_ctors @@ fun i ->
     let name = "congr_" ^ Names.Id.to_string s.ctor_names.(i) in
