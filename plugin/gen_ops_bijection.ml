@@ -83,16 +83,17 @@ let generate (s : signature) (ops_conc : ops_concrete) (ops_sign : ops_sign)
     let re = re
     let congr = congr
   end) in
+  let plemma n = lemma (s.prefix ^ n) in
   let eval_reify_inv =
-    lemma "eval_reify_inv" (M.build_eval_reify ()) @@ M.prove_eval_reify ()
+    plemma "eval_reify_inv" (M.build_eval_reify ()) @@ M.prove_eval_reify ()
   in
   let seval_sreify_inv =
-    lemma "seval_sreify_inv" (M.build_seval_sreify ())
+    plemma "seval_sreify_inv" (M.build_seval_sreify ())
     @@ M.prove_seval_sreify eval_reify_inv
   in
   let sign = mkconst ops_sign.sign in
   let term_ind =
-    lemma "term_ind'"
+    plemma "term_ind'"
       (Gen_ops_concrete.eval_cbn (app (mkglob' C.P.sig_ind_t) sign))
       (Tactics.exact_check (app (mkglob' C.P.sig_ind) sign))
   in

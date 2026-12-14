@@ -20,6 +20,31 @@ type sort_decl = {
   var_ctor : Names.lident option
 }
 
+(** Naming convention for generated constants:
+  - [Plain] to keep them unguarded ([rename])
+  - [Prefix None] to use the sort name as prefix ([term_rename])
+  - [Prefix (Some "foo")] to use "foo" as prefix ([foo_rename])
+*)
+type naming =
+| Plain
+| Prefix of Names.Id.t option
+
+let naming_attr : naming Attributes.attribute =
+  let open Attributes in
+  let plain = single_key_parser ~name:"naming" ~key:"plain" Plain in
+  let prefix ?loc prev v =
+    assert_once ?loc ~name:"naming" prev ;
+    match v with
+    | VernacFlagEmpty -> Prefix None
+    | VernacFlagLeaf (FlagQualid q) when Libnames.qualid_is_ident q ->
+      Prefix (Some (Libnames.qualid_basename q))
+    | _ -> Log.error ?loc "naming(prefix=id) expects an identifier."
+  in
+  let attrs = attribute_of_list [ ("plain", plain) ; ("prefix", prefix) ] in
+  let open Notations in
+  qualify_attribute "naming" attrs >>=
+  fun n -> return (Option.default Plain n)
+
 (** A constructor declaration, [app : term -> term -> term]. *)
 type decl_r = {
   name : Names.lident ;
@@ -44,7 +69,8 @@ type arg_ty = AT_base of int | AT_term | AT_bind of arg_ty
 
 (** An abstract signature:
     - [sort] is the name of the (unique) sort of terms.
-    - [var_ctor] is the name of the variable constructor.
+    - [var_ctor_name] is the name of the variable constructor.
+    - [prefix] is prepended to every generated name.
     - [base_types] contains the list of base types.
     - [n_ctors] is the number of _non-variable_ constructors.
     - [ctor_names] (of length [n_ctors]) contains the name of each constructor.
@@ -52,6 +78,7 @@ type arg_ty = AT_base of int | AT_term | AT_bind of arg_ty
 type signature =
   { sort_name : Names.Id.t
   ; var_ctor_name : Names.Id.t
+  ; prefix : string
   ; base_types : EConstr.t array
   ; n_ctors : int
   ; ctor_names : Names.Id.t array
@@ -157,10 +184,15 @@ let check_ctor (st : state) (d : decl) : state m =
 
 (** Check a pre-signature. Raises an error (using Rocq's error reporting
   mechanism) if the pre-signature is not valid. *)
-let check_psignature (s : psignature) : signature m =
+let check_psignature naming (s : psignature) : signature m =
+  let prefix =
+    match naming with
+    | Plain -> ""
+    | Prefix p -> Names.Id.to_string (Option.default s.sort.sort.v p) ^ "_"
+  in
   let var_ctor =
     match s.sort.var_ctor with
-    | None -> Names.Id.of_string_soft "var"
+    | None -> Names.Id.of_string_soft (prefix ^ "var")
     | Some var -> var.v
   in
   let sort = { sname = s.sort.sort.v ; var_ctor } in
@@ -172,6 +204,7 @@ let check_psignature (s : psignature) : signature m =
   ret {
     sort_name = st.sort.sname ;
     var_ctor_name = st.sort.var_ctor ;
+    prefix ;
     n_ctors = List.length ctors ;
     base_types = Array.of_list base_types ;
     ctor_names = ctors |> List.map (fun c -> c.cname) |> Array.of_list ;

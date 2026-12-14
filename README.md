@@ -44,6 +44,21 @@ bound.
 This builds on Rocq's parser and elaborator, so one can use notations and
 existing types such as `nat` above.
 
+By default, the variable is named `var` unless a name is provided in parentheses
+after the sort declaration:
+```rocq
+Sulfur Syntax tm(myvar) :=
+```
+
+The command also supports the `naming` attribute to control the naming
+convention of generated names.
+Supported values are:
+- `plain`: the default value, names are generic like `substitute` or `var`;
+- `prefix`: names are prefixed by the sort name, giving *e.g.* `tm_substitute`;
+- `perfix=foo`: names are prefixed by `foo`, giving `foo_substitute`.
+
+Variable names only follow the convention when no name is explicitly given.
+
 ### Judgments
 
 One can generate judgments from Sulfur as well.
