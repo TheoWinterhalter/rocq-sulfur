@@ -10,6 +10,14 @@
 open Prelude
 open Jdg_parse
 
+type header = {
+  h_name : Names.Id.t ;
+  h_type : Constrexpr.constr_expr ;
+  h_ctx : Names.Id.t ;
+  h_decl : Constrexpr.constr_expr ;
+  h_vrs : pvar_rule list
+}
+
 type binder =
 | BMeta of Names.lname * int
 | BParam of Names.lname * Constrexpr.constr_expr
@@ -54,6 +62,23 @@ type jdg = {
   j_names : Names.Id.t list ;
   j_syntax : Syntaxes.t
 }
+
+let of_pheader dctx ddecl h =
+  let ctx, vrs =
+    List.fold_left (fun (ctx, vrs) w ->
+      match w with
+      | PVR vr -> (ctx, vr :: vrs)
+      | PCtx { ctx = g ; decl = d } ->
+        if Option.has_some ctx then
+          Log.error ?loc:g.CAst.loc
+            "Sulfur Judgment: the context of a judgment is declared once." ;
+        (Some (g.CAst.v, d), vrs)
+    ) (None, []) h.ph_ws
+  in
+  let h_ctx = Option.cata fst dctx ctx in
+  let h_decl = Option.default ddecl (Option.bind ctx snd) in
+  let h_vrs = List.rev vrs in
+  { h_name = h.ph_name ; h_type = h.ph_type ; h_ctx ; h_decl ; h_vrs }
 
 (** The arity of a meta-variable type [sort → ... → sort], if it is one *)
 let arity (sort : Names.Id.t) (ty : Constrexpr.constr_expr) : int option =
@@ -126,19 +151,14 @@ let of_prule sort names k (pr : prule) : rule =
   Subsequent judgments may mention it again, but only with
   syntactically equal declarations.
 *)
-let block_decl (hs : pheader list) : Constrexpr.constr_expr =
-  let d =
-    match (List.hd hs).ph_decl with
-    | Some d -> d
-    | None -> Cexpr.gref' C.unit
-  in
+let block_decl (hs : header list) : Constrexpr.constr_expr =
+  let d = (List.hd hs).h_decl in
   List.iter (fun h ->
-    match h.ph_decl with
-    | Some d' when not (Constrexpr_ops.constr_expr_eq d d') ->
-      Log.error ?loc:d'.CAst.loc
+    if not (Constrexpr_ops.constr_expr_eq d h.h_decl) then
+      Log.error ?loc:h.h_decl.CAst.loc
         "Sulfur Judgment: the judgments of a block must all use the same \
          context declarations."
-    | _ -> ()
+
   ) hs ;
   d
 
@@ -203,7 +223,7 @@ let of_pvar_rule jctx jdecl names k ncomp default vr =
   in
   check_concl names k what vr.vr_concl ;
   if List.length vr.vr_pats <> ncomp then begin
-    let loc = Option.bind jdecl (fun x -> x.CAst.loc) in
+    let loc = jdecl.CAst.loc in
     Log.error ?loc
       "Sulfur Judgment: context %s of judgment %s declares %d component(s), \
        variable x %s must give as many patterns after the variable. \
@@ -224,29 +244,25 @@ let of_pvar_rule jctx jdecl names k ncomp default vr =
   end ;
   { v_name ; v_var = vr.vr_var ; v_pats ; v_concl = vr.vr_concl }
 
-let of_pblock sort names ncomp k (pb : pblock) =
-  let sj_name = pb.pb_header.ph_name in
-  let sj_ctx = pb.pb_header.ph_ctx in
-  let is_sing =
-    match pb.pb_header.ph_vrs with
-    | [ _ ] -> true
-    | _ -> false
-  in
+let of_pblock sort names ncomp k (h : header) (pb : pblock) : sjdg =
+  let sj_name = h.h_name in
+  let sj_ctx = h.h_ctx in
+  let is_sing = match h.h_vrs with [ _ ] -> true | _ -> false in
   let default = default_var_name is_sing sj_name in
   let sj_vrs =
     List.mapi (fun i ->
-      of_pvar_rule sj_ctx pb.pb_header.ph_decl names k ncomp (default i)
-    ) pb.pb_header.ph_vrs
+      of_pvar_rule sj_ctx h.h_decl names k ncomp (default i)
+    ) h.h_vrs
   in
-  let sj_args = to_args sort pb.pb_header.ph_type in
+  let sj_args = to_args sort h.h_type in
   let sj_rules = List.map (of_prule sort names k) pb.pb_rules in
   { sj_name ; sj_ctx ; sj_vrs ; sj_args ; sj_rules }
 
-let block_syntax (hs : pheader list) : Syntaxes.t =
+let block_syntax (hs : header list) : Syntaxes.t =
   let mentions (sign, _) =
     let sort = sign.Signature.sort_name in
     List.exists (fun h ->
-      Constrexpr_ops.occur_var_constr_expr sort h.ph_type
+      Constrexpr_ops.occur_var_constr_expr sort h.h_type
     ) hs
   in
   match Syntaxes.all () with
@@ -254,16 +270,31 @@ let block_syntax (hs : pheader list) : Syntaxes.t =
   | s :: _ as ss -> Option.default s (List.find_opt mentions ss)
 
 let of_pjdg (pj : pjdg) : jdg =
-  let j_headers = List.map (fun b -> b.pb_header) pj in
+  let fj, js =
+    match pj with
+    | [] -> Log.error "Sulfur Judgment: there must be at least one judgment."
+    | fj :: js -> (fj, js)
+  in
+  let first =
+    let dctx = Names.Id.of_string "Γ" in
+    let ddecl = Cexpr.gref' C.unit in
+    of_pheader dctx ddecl fj.pb_header
+  in
+  let j_headers =
+    first ::
+    List.map (fun b ->
+      of_pheader first.h_ctx first.h_decl b.pb_header
+    ) js
+  in
   let j_syntax = block_syntax j_headers in
   let sort = (fst j_syntax).Signature.sort_name in
-  let j_names = List.map (fun h -> h.ph_name) j_headers in
+  let j_names = List.map (fun h -> h.h_name) j_headers in
   let decl = block_decl j_headers in
   let comp = decl_components decl in
   (* Properly associates if needed (compared to [decl]) *)
   let j_decl = Cexpr.prod comp in
   let j_decl_comp = List.map (to_arg sort) comp in
   let ncomp = List.length comp in
-  let j_name = (List.hd j_headers).ph_name in
-  let j_jdgs = List.mapi (of_pblock sort j_names ncomp) pj in
+  let j_name = (List.hd j_headers).h_name in
+  let j_jdgs = CList.map2_i (of_pblock sort j_names ncomp) 0 j_headers pj in
   { j_decl ; j_decl_comp ; j_name ; j_jdgs ; j_names ; j_syntax }

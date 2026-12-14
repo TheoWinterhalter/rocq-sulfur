@@ -13,12 +13,14 @@ type pvar_rule = {
   vr_concl : Constrexpr.constr_expr
 }
 
+type pwith =
+| PCtx of { ctx : Names.lident ; decl : Constrexpr.constr_expr option }
+| PVR of pvar_rule
+
 type pheader = {
   ph_name : Names.Id.t ;
   ph_type : Constrexpr.constr_expr ;
-  ph_ctx : Names.Id.t ;
-  ph_decl : Constrexpr.constr_expr option ;
-  ph_vrs : pvar_rule list
+  ph_ws : pwith list
 }
 
 type pprem =

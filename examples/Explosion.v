@@ -66,7 +66,6 @@ Sulfur Judgment conv : tm → tm → tm → Prop
     conv u w A
 
 with typing : tm → tm → Prop
-  with context Γ
   with variable x A ↦ typing x A
 :=
 | type_False :

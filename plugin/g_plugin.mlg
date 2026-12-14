@@ -80,14 +80,19 @@ VERNAC ARGUMENT EXTEND mapsto
 END
 
 VERNAC ARGUMENT EXTEND var_rule
-| [ "with" "variable" pname_opt(vn) ident(x) constr_list(ps) mapsto lconstr(c) ] ->
+| [ pname_opt(vn) ident(x) constr_list(ps) mapsto lconstr(c) ] ->
   { { vr_name = vn ; vr_var = x ; vr_pats = ps ; vr_concl = c } }
 END
 
+VERNAC ARGUMENT EXTEND jdg_with
+| [ "with" "context" identref(ctx) ctx_decl_opt(decl) ] ->
+  { PCtx { ctx ; decl } }
+| [ "with" "variable" var_rule(r) ] -> { PVR r }
+END
+
 VERNAC ARGUMENT EXTEND jdg_header
-| [ ident(name) ":" lconstr(ty) "with" "context" ident(g) ctx_decl_opt(d)
-    var_rule_list(vrs) ] ->
-  { { ph_name = name ; ph_type = ty ; ph_ctx = g ; ph_decl = d ; ph_vrs = vrs } }
+| [ ident(name) ":" lconstr(ty) jdg_with_list(ws) ] ->
+  { { ph_name = name ; ph_type = ty ; ph_ws = ws } }
 END
 
 (** A judgment and its rules, [header := rules]. *)
