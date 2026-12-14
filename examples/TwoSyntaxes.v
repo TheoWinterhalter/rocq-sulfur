@@ -19,6 +19,5 @@ Goal ∀ σ θ (t u : atm) (v w : btm),
 Proof.
   intros.
   ssimpl.
-  (* For now, only the btm is simplified *)
   reflexivity.
 Qed.

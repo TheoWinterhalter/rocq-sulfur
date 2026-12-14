@@ -51,7 +51,8 @@ type jdg = {
   j_decl_comp : arg list ;
   j_name : Names.Id.t ;
   j_jdgs : sjdg list ;
-  j_names : Names.Id.t list
+  j_names : Names.Id.t list ;
+  j_syntax : Syntaxes.t
 }
 
 (** The arity of a meta-variable type [sort → ... → sort], if it is one *)
@@ -240,15 +241,21 @@ let of_pblock sort names ncomp k (pb : pblock) =
   let sj_rules = List.map (of_prule sort names k) pb.pb_rules in
   { sj_name ; sj_ctx ; sj_vrs ; sj_args ; sj_rules }
 
-let saved_ops () =
-  match !Main.saved_ops with
-  | Some x -> x
-  | None -> Log.error "Sulfur Judgment: no syntax was generated beforehand."
+let block_syntax (hs : pheader list) : Syntaxes.t =
+  let mentions (sign, _) =
+    let sort = sign.Signature.sort_name in
+    List.exists (fun h ->
+      Constrexpr_ops.occur_var_constr_expr sort h.ph_type
+    ) hs
+  in
+  match Syntaxes.all () with
+  | [] -> Log.error "Sulfur Judgment: no syntax was generated beforehand."
+  | s :: _ as ss -> Option.default s (List.find_opt mentions ss)
 
 let of_pjdg (pj : pjdg) : jdg =
-  let sign, _ = saved_ops () in
-  let sort = sign.Signature.sort_name in
   let j_headers = List.map (fun b -> b.pb_header) pj in
+  let j_syntax = block_syntax j_headers in
+  let sort = (fst j_syntax).Signature.sort_name in
   let j_names = List.map (fun h -> h.ph_name) j_headers in
   let decl = block_decl j_headers in
   let comp = decl_components decl in
@@ -258,4 +265,4 @@ let of_pjdg (pj : pjdg) : jdg =
   let ncomp = List.length comp in
   let j_name = (List.hd j_headers).ph_name in
   let j_jdgs = List.mapi (of_pblock sort j_names ncomp) pj in
-  { j_decl ; j_decl_comp ; j_name ; j_jdgs ; j_names }
+  { j_decl ; j_decl_comp ; j_name ; j_jdgs ; j_names ; j_syntax }

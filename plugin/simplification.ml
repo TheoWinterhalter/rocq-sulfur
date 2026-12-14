@@ -3,7 +3,7 @@ open Signature
 module C = Constants
 
 (** Checks [t] is a redex for [ssimpl] *)
-let is_sulfur_redex (_ : signature) (ops : ops_all) (t : EConstr.t) =
+let is_sulfur_redex t =
   let open PVMonad in
   let* env = Proofview.tclENV in
   let* sigma = Proofview.tclEVARMAP in
@@ -11,7 +11,9 @@ let is_sulfur_redex (_ : signature) (ops : ops_all) (t : EConstr.t) =
   ret @@
   match EConstr.kind sigma t with
   | App (f, [| _; _ |]) ->
-    is_op ops.ops_conc.rename f || is_op ops.ops_conc.substitute f
+    List.exists (fun (_, ops) ->
+      is_op ops.ops_conc.rename f || is_op ops.ops_conc.substitute f
+    ) (Syntaxes.all ())
   | _ -> false
 
 (** Unfold the constants of the [ssimpl_unfold] hint database in [t]. *)

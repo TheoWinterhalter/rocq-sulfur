@@ -73,23 +73,24 @@ let metas (bs : binder list) : Names.lname list =
 *)
 let desc_expr (jdg : jdg) (shapes : Names.Constant.t) : Constrexpr.constr_expr =
   let open Constrexpr_ops in
-  let sign, ops = saved_ops () in
+  let sign, ops = jdg.j_syntax in
   let sort = sign.Signature.sort_name in
   let shc = Cexpr.gref (Names.GlobRef.ConstRef shapes) in
+  let sg = Cexpr.gref (Names.GlobRef.ConstRef ops.ops_si.sign) in
   (* A constant of [JdgDesc] whose implicit arguments are the signature, the
     term type and the shapes *)
   let shaped g args =
-    Cexpr.app_expl g (Cexpr.hole :: Cexpr.hole :: shc :: args)
+    Cexpr.app_expl g (sg :: mkIdentC sort :: shc :: args)
   in
   (* The judgments and the constructors as their HOAS versions; [hjdg] does
     not depend on the term type *)
   let hctor i =
     let c = Names.GlobRef.ConstructRef (ops.ops_si.ctor, i + 1) in
-    mkAppC (Cexpr.gref' C.Jdg.hctor, [ Cexpr.gref c ])
+    Cexpr.app_expl C.Jdg.hctor [ sg ; Cexpr.gref c ]
   in
   let defs =
     List.mapi (fun k sj ->
-      (sj.sj_name, Cexpr.app_expl C.Jdg.hjdg [ Cexpr.hole ; shc ; idx_expr k ])
+      (sj.sj_name, Cexpr.app_expl C.Jdg.hjdg [ sg ; shc ; idx_expr k ])
     ) jdg.j_jdgs @
     List.mapi (fun i c ->
       (c, hctor i)
@@ -146,7 +147,7 @@ let desc_expr (jdg : jdg) (shapes : Names.Constant.t) : Constrexpr.constr_expr =
   mkCastC (
     List.fold_right Cexpr.pair (List.mapi block jdg.j_jdgs) (Cexpr.gref' C.tt),
     Some Constr.DEFAULTcast,
-    Cexpr.app_expl C.Jdg.jdg_desc [ Cexpr.hole ; mkIdentC sort ; shc ]
+    Cexpr.app_expl C.Jdg.jdg_desc [ sg ; mkIdentC sort ; shc ]
   )
 
 (** The shape of an argument type *)
