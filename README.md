@@ -128,7 +128,7 @@ Sulfur Judgment typing : tm → tm → Prop
 > Here we want a context of terms so we wrote `of tm`.
 
 Other judgments are referred to using `{{ _ }}` in which the context is bound
-with the name given after `context`, which is `Γ` in our examples.
+with the name given after `context`, which is `Γ` by default.
 
 This will generate obligations that can be discharged with:
 ```rocq
@@ -140,6 +140,8 @@ This instance will be picked up by `typing_subst`.
 > [!TIP]
 > There is also support for mutual judgments.
 > See the `MLTT.v` example.
+> In mutual judgments, the `with context` is optional and will use the name of
+> the first judgment when not provided.
 
 ## Install
 
