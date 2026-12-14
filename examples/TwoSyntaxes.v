@@ -21,3 +21,23 @@ Proof.
   ssimpl.
   reflexivity.
 Qed.
+
+Sulfur Judgment astep : atm → option atm → Prop
+  with context Γ of unit
+:=
+| abeta (b : atm → atm) u :
+    ─────────────────────────────────────
+    astep (aApp (aLam b) u) (Some (b u))
+
+| app_l t t' u :
+    astep t (Some t')
+    ─────────────────────────────────────
+    astep (aApp t u) (Some (aApp t' u))
+
+| val_lam (b : atm → atm) :
+    ─────────────────────────────────────
+    astep (aLam b) None.
+
+Sulfur Judgment bnothing : btm → Prop
+  with context Γ of btm
+:=.
