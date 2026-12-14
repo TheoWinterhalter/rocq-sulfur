@@ -2,31 +2,9 @@ open Prelude
 open Signature
 (*module C = Constants*)
 
-(**************************************************************************************)
-(** *** Saving the names of generated constants and lemmas. *)
-(**************************************************************************************)
-
-(** We keep track of the generated operations using the [Libobject] API. The first step is
-    to create a reference using [Summary.ref]. *)
-let saved_ops : (signature * ops_all) option ref =
-  Summary.ref ~name:"autosubst_saved_ops_summary" None
-
-(** We declare a [Libobject.obj], which gives us a function [update_saved_ops] to update
-    the contents of [saved_ops]. Accessing the contents of [saved_ops] can be done by
-    simply de-referencing: [!saved_ops].
-
-    It is important that we call [Libobject.declare_object] at the toplevel. *)
-let update_saved_ops : (signature * ops_all) option -> Libobject.obj =
-  Libobject.declare_object
-    { (Libobject.default_object "autosubst_saved_ops_libobject") with
-      cache_function = (fun v -> saved_ops := v)
-    ; load_function = (fun _ v -> saved_ops := v)
-    ; classify_function = (fun _ -> Keep)
-    }
-
-(**************************************************************************************)
+(******************************************************************************)
 (** *** Generating operations/lemmas. *)
-(**************************************************************************************)
+(******************************************************************************)
 
 (** Build the inductive representing level zero terms. *)
 let build_term (sign : signature) : Names.Ind.t m =
@@ -42,8 +20,9 @@ let build_term (sign : signature) : Names.Ind.t m =
   (* Declare the inductive. *)
   declare_ind sign.sort_name EConstr.mkSet ctor_names ctor_types
 
-(** Given a signature, generate all relevant definitions and lemmas (i.e. add them to the
-    global environment), and return the names of the generated operations. *)
+(** Given a signature, generate all relevant definitions and lemmas (i.e. add
+  them to the global environment), and return the names of the generated
+  operations. *)
 let generate_operations (sign : signature) (term : Names.Ind.t) : ops_all =
   let ops0 = Gen_ops_concrete.generate sign term in
   let ops1 = Gen_ops_sign.generate sign ops0 in
@@ -59,8 +38,8 @@ let generate_operations (sign : signature) (term : Names.Ind.t) : ops_all =
   ; ops_pe = pe
   }
 
-(** Register hints in database [ssimpl_unfold] used by tactic [sunfold]. See [SSimpl.v]
-    for more details. *)
+(** Register hints in database [ssimpl_unfold] used by tactic [sunfold].
+  See [SSimpl.v] for more details. *)
 let register_sunfold_hints (sign : signature) (ops : ops_all) : unit =
   let force_const (gref : Names.GlobRef.t Lazy.t) : Names.Constant.t =
     match Lazy.force gref with
@@ -71,8 +50,8 @@ let register_sunfold_hints (sign : signature) (ops : ops_all) : unit =
   Hints.add_hints ~locality:Hints.Export [ "ssimpl_unfold" ]
     (HintsUnfoldEntry (List.map (fun c -> Evaluable.EvalConstRef c) consts))
 
-(** Main entry point for the plugin: generate the term inductive as well as level zero
-    terms, operations, and lemmas. *)
+(** Main entry point for the plugin: generate the term inductive as well as
+  level zero terms, operations, and lemmas. *)
 let generate naming (psign : psignature) : unit =
   (* Check the pre-signature. *)
   let sign = monad_run @@ check_psignature naming psign in
@@ -85,39 +64,36 @@ let generate naming (psign : psignature) : unit =
   (* Declare the [ConcreteSyntax] instances. *)
   Gen_ops_cs.generate sign ops;
   (* Save the operations. *)
-  Lib.add_leaf @@ update_saved_ops (Some (sign, ops))
+  Lib.add_leaf @@ Syntaxes.add_syntax (sign, ops)
 
-(**************************************************************************************)
+(******************************************************************************)
 (** *** Expose Ltac2 simplification tactics. *)
-(**************************************************************************************)
+(******************************************************************************)
 
 (** [define_ltac2 name body] declares an Ltac2 tactic named [name], with type
   [constr -> r], which is implemented by [body].
   Accessible with [Ltac2 @external]. *)
-let define_ltac2 (name : string) (r : 'r Ltac2_plugin.Tac2ffi.repr)
-  (body : signature -> ops_all -> EConstr.t -> 'r Proofview.tactic) =
+let define_ltac2 (name : string) (r : 'r Ltac2_plugin.Tac2ffi.repr) body =
   let open Ltac2_plugin in
   let open Tac2externals in
   let open Tac2ffi in
-  (* We must delay fetching the saved operations [!saved_ops] until the tactic is
-     actually called. *)
-  let ocaml_tactic x =
-    let sign, ops =
-      match !saved_ops with
-      | None -> Log.error "define_ltac2: must generate operations beforehand."
-      | Some x -> x
-    in
-    body sign ops x
-  in
   define
     Tac2expr.{ mltac_plugin = "rocq-sulfur.plugin"; mltac_tactic = name }
     (constr @-> tac r)
-    ocaml_tactic
+    body
+
+(** [on_syntax body t] runs [body] with the syntax of [t]. *)
+let on_syntax body t =
+  let open PVMonad in
+  let* env = Proofview.tclENV in
+  let* sigma = Proofview.tclEVARMAP in
+  let sign, ops = Syntaxes.of_term env sigma t in
+  body sign ops t
 
 let () =
   let open Ltac2_plugin.Tac2ffi in
   define_ltac2 "simpl_term_zero" (pair constr constr)
-    Simplification.simpl_term_zero ;
+    (on_syntax Simplification.simpl_term_zero) ;
   define_ltac2 "simpl_subst_zero" (pair constr constr)
-    Simplification.simpl_subst_zero ;
+    (on_syntax Simplification.simpl_subst_zero) ;
   define_ltac2 "is_sulfur_redex" bool Simplification.is_sulfur_redex
