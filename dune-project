@@ -3,7 +3,7 @@
 (using rocq 0.11)
 
 (name rocq-sulfur)
-(version 0.6)
+(version 0.7)
 
 (generate_opam_files true)
 
