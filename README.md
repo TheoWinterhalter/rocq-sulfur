@@ -124,7 +124,7 @@ Sulfur Judgment typing : tm → tm → Prop
     typing t A'.
 ```
 
-> [NOTE]
+> [!NOTE]
 > Here we want a context of terms so we wrote `of tm`.
 
 Other judgments are referred to using `{{ _ }}` in which the context is bound

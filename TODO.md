@@ -2,7 +2,7 @@
 
 ## General
 
-- [ ] Make generated constants more robust by placing them inside modules?
+- [X] Make generated constants more robust by placing them inside modules?
 
 ## Sulfur Syntax
 
@@ -17,9 +17,9 @@
 
 - [ ] Make sure the examples work properly. See `Admitted` in `examples/ghosts/Typing.v`.
 - [ ] Improve `⟨ x : A ⊢ t ⟩` notation to be n-ary.
-- [ ] Have a special notation for `x : tt`.
-- [ ] Maybe replace `x : A` with `x ↦ A` or something.
-- [ ] Be more friendly towards non-Unicode users.
+- [X] Have a special notation for `x : tt`.
+- [X] Maybe replace `x : A` with `x ↦ A` or something.
+- [X] Be more friendly towards non-Unicode users.
 - [ ] Renaming and weakening lemmas.
 - [ ] Optimise obligations.
 - [ ] Support notations for judgments being defined (seems hard).
