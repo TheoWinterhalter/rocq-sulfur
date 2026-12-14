@@ -12,6 +12,12 @@ Sulfur Syntax btm(bvar) :=
 | bLam : (btm → btm) → btm
 | bApp : btm → btm → btm.
 
+(* Test goal is a syntactic equality *)
+Ltac assert_refl :=
+  lazymatch goal with
+  | |- ?x = ?x => idtac
+  end.
+
 Goal ∀ σ θ (t u : atm) (v w : btm),
   (substitute σ (aApp t u), b_substitute (b_up_subst θ) (bApp v w)) =
   (aApp (substitute σ t) (substitute σ u),
@@ -19,6 +25,7 @@ Goal ∀ σ θ (t u : atm) (v w : btm),
 Proof.
   intros.
   ssimpl.
+  assert_refl.
   reflexivity.
 Qed.
 
