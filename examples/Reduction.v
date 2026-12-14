@@ -15,7 +15,7 @@ Sulfur Syntax tm :=
 | tapp : tm → tm → tm.
 
 Sulfur Judgment step : tm → option tm → Prop
-  with context Γ of unit
+  with context Γ
 :=
 | beta A (b : tm → tm) u :
     ─────────────────────────────────────

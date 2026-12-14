@@ -66,7 +66,7 @@ Currently, one can do the following.
 
 ```rocq
 Sulfur Judgment conv : tm → tm → Prop
-  with context Γ of unit
+  with context Γ
   with variable x ↦ conv x x :=
 | beta A (b : tm → tm) u :
     ────────────────────────────────────
@@ -83,7 +83,7 @@ Sulfur Judgment conv : tm → tm → Prop
 > Similarly, you may write `<| x => tt |- conv (b x) (b' x) |>`.
 
 This defines a new inductive type `conv` which quantifies explicitly over a
-notion of contexts (here said to be holding `unit` values):
+notion of contexts (here holding `unit` values):
 ```rocq
 conv : list unit → tm → tm → Prop
 ```
@@ -123,6 +123,9 @@ Sulfur Judgment typing : tm → tm → Prop
     ────────────────────────────────────
     typing t A'.
 ```
+
+> [NOTE]
+> Here we want a context of terms so we wrote `of tm`.
 
 Other judgments are referred to using `{{ _ }}` in which the context is bound
 with the name given after `context`, which is `Γ` in our examples.
