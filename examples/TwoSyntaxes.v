@@ -30,7 +30,7 @@ Proof.
 Qed.
 
 Sulfur Judgment astep : atm → option atm → Prop
-  with context Γ of unit
+  with context Γ
 :=
 | abeta (b : atm → atm) u :
     ─────────────────────────────────────

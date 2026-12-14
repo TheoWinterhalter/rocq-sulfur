@@ -10,7 +10,7 @@ Sulfur Syntax tm :=
 | tapp : tm → tm → tm.
 
 Sulfur Judgment conv : tm → tm → Prop
-  with context Γ of unit
+  with context Γ
 :=
 | refl u :
     ⟹ conv u u
