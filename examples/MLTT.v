@@ -8,7 +8,10 @@ Sulfur Syntax tm :=
 | tTy : nat → tm
 | tPi : tm → (tm → tm) → tm
 | tlam : tm → (tm → tm) → tm
-| tapp : tm → tm → tm.
+| tapp : tm → tm → tm
+| tEq : tm → tm → tm → tm
+| trefl : tm → tm → tm
+| tJ : tm → tm → (tm → tm → tm) → tm → tm → tm → tm.
 
 Sulfur Judgment conv : tm → tm → tm → Prop
   with context Γ of tm
@@ -23,6 +26,14 @@ Sulfur Judgment conv : tm → tm → tm → Prop
     typing f (tPi A B)
     ==>
     conv f (tlam A (λ x, tapp f x)) (tPi A B)
+
+| Jrefl (i j : nat) A u (P : tm → tm → tm) t v e :
+    typing A (tTy i) ;
+    typing u A ;
+    x ↦ A, p ↦ tEq A u x ⊢ typing (P x p) (tTy j) ;
+    typing t (P u (trefl A u))
+    ─────────────────────────────────────
+    conv (tJ A u P t u (trefl A u)) t (P u (trefl A u))
 
 | cong_Pi (i j : nat) A A' (B B' : tm → tm) :
     conv A A' (tTy i) ;
@@ -41,6 +52,29 @@ Sulfur Judgment conv : tm → tm → tm → Prop
     conv u u' A
     ==>
     conv (tapp f u) (tapp f' u') (B u)
+
+| cong_Eq (i : nat) A A' u u' v v' :
+    conv A A' (tTy i) ;
+    conv u u' A ;
+    conv v v' A
+    ─────────────────────────────────────
+    conv (tEq A u v) (tEq A' u' v') (tTy i)
+
+| cong_refl (i : nat) A A' u u' :
+    conv A A' (tTy i) ;
+    conv u u' A
+    ─────────────────────────────────────
+    conv (trefl A u) (trefl A' u') (tTy i)
+
+| cong_J (i j : nat) A A' u u' (P P' : tm → tm → tm) t t' v v' e e' :
+    conv A A' (tTy i) ;
+    conv u u' A ;
+    x ↦ A, p ↦ tEq A u x ⊢ conv (P x p) (P' x p) (tTy j) ;
+    conv t t' (P u (trefl A u)) ;
+    conv v v' A ;
+    conv e e' (tEq A u v)
+    ─────────────────────────────────────
+    conv (tJ A u P t v e) (tJ A' u' P' t' v' e') (P v e)
 
 | conv_refl u A :
     typing u A
@@ -83,6 +117,29 @@ with typing : tm → tm → Prop
     typing u A
     ==>
     typing (tapp f u) (B u)
+
+| type_Eq (i : nat) A u v :
+    typing A (tTy i) ;
+    typing u A ;
+    typing v A
+    ─────────────────────────────────────
+    typing (tEq A u v) (tTy i)
+
+| type_refl (i : nat) A u :
+    typing A (tTy i) ;
+    typing u A
+    ─────────────────────────────────────
+    typing (trefl A u) (tTy i)
+
+| type_J (i j : nat) A u (P : tm → tm → tm) t v e :
+    typing A (tTy i) ;
+    typing u A ;
+    x ↦ A, p ↦ tEq A u x ⊢ typing (P x p) (tTy j) ;
+    typing t (P u (trefl A u)) ;
+    typing v A ;
+    typing e (tEq A u v)
+    ─────────────────────────────────────
+    typing (tJ A u P t v e) (P v e)
 
 | type_conv (i : nat) A A' t :
     typing t A ;
