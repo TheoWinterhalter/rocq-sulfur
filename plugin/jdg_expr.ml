@@ -120,9 +120,12 @@ let desc_expr (jdg : jdg) (shapes : Names.Constant.t) : Constrexpr.constr_expr =
     [cons p l] alone would infer the type from [p] first.
   *)
   let prems sj xs l =
+    let ext (x, d) e =
+      shaped C.Jdg.hext [ d ; mkCLambdaN [ Cexpr.untyped [ x ] ] e ]
+    in
     let prem p =
       match p with
-      | Jdg (_, e) -> hoas e
+      | Jdg (_, es, e) -> hoas (List.fold_right ext es e)
       | Pred e -> pred sj xs e
     in
     let cons p l =
