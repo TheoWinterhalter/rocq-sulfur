@@ -118,14 +118,14 @@ Sulfur Judgment conversion : term → term → Prop
 
 | cong_Pi (i i' j j' : level) (m mx : mode) A A' (B B' : term → term) :
     conversion A A' ;
-    ⟨ x ↦ (mx, A) ⊢ conversion (B x) (B' x) ⟩ ;
+    x ↦ (mx, A) ⊢ conversion (B x) (B' x) ;
     {{ ueq mx i i' }} ;
     {{ ueq m j j' }}
     ⟹ conversion (Pi i j m mx A B) (Pi i' j' m mx A' B')
 
 | cong_lam (mx : mode) A A' (t t' : term → term) :
     conversion A A' ;
-    ⟨ x ↦ (mx, A) ⊢ conversion (t x) (t' x) ⟩
+    x ↦ (mx, A) ⊢ conversion (t x) (t' x)
     ⟹ conversion (lam mx A t) (lam mx A' t')
 
 | cong_app u u' v v' :
@@ -248,7 +248,7 @@ Time Sulfur Judgment typing : term → term → Prop
     {{ cscoping Γ A mKind }} ;
     {{ cscoping (Γ ,, (mx, A)) B mKind }} ;
     typing A (Sort mx i) ;
-    ⟨ x ↦ (mx, A) ⊢ typing (B x) (Sort m j) ⟩
+    x ↦ (mx, A) ⊢ typing (B x) (Sort m j)
     ⟹ typing (Pi i j m mx A B) (Sort m (umax mx m i j))
 
 | type_lam (mx m : mode) (i j : level) A (B t : term → term) :
@@ -256,8 +256,8 @@ Time Sulfur Judgment typing : term → term → Prop
     {{ cscoping (Γ ,, (mx, A)) B mKind }} ;
     {{ cscoping (Γ ,, (mx, A)) t m }} ;
     typing A (Sort mx i) ;
-    ⟨ x ↦ (mx, A) ⊢ typing (B x) (Sort m j) ⟩ ;
-    ⟨ x ↦ (mx, A) ⊢ typing (t x) (B x) ⟩
+    x ↦ (mx, A) ⊢ typing (B x) (Sort m j) ;
+    x ↦ (mx, A) ⊢ typing (t x) (B x)
     ⟹ typing (lam mx A t) (Pi i j m mx A B)
 
 | type_app (i j : level) (mx m : mode) A (B : term → term) t u :
@@ -268,7 +268,7 @@ Time Sulfur Judgment typing : term → term → Prop
     typing t (Pi i j m mx A B) ;
     typing u A ;
     typing A (Sort mx i) ;
-    ⟨ x ↦ (mx, A) ⊢ typing (B x) (Sort m j) ⟩
+    x ↦ (mx, A) ⊢ typing (B x) (Sort m j)
     ⟹ typing (app t u) (B u)
 
 | type_erased (i : level) A :

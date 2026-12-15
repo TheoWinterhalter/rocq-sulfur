@@ -105,29 +105,31 @@ let to_binders sort (pb : Constrexpr.local_binder_expr) : binder list =
   | Constrexpr.CLocalPattern { CAst.loc ; _ } ->
     Log.error ?loc "Rule binders must be assumptions (x : A)."
 
-(** The judgment of a premise [R t u] or [⟨ x ↦ A ⊢ R t u ⟩], by its head,
-  among the judgments [names] of the block *)
+(** Index of judgment of a premise in [names] *)
 let rec prem_jdg (names : Names.Id.t list) (e : Constrexpr.constr_expr) : int =
-  match e.CAst.v with
-  | Constrexpr.CNotation (_, (_, "⟨ _ ↦ _ ⊢ _ ⟩"), ([ _ ; p ], _, _, _))
-  | Constrexpr.CNotation (_, (_, "<| _ => _ |- _ |>"), ([ _ ; p ], _, _, _))
-  | Constrexpr.CNotation (_, (_, "⟨ _ ⊢ _ ⟩"), ([ p ], _, _, _))
-  | Constrexpr.CNotation (_, (_, "<| _ |- _ |>"), ([ p ], _, _, _)) ->
-    prem_jdg names p
-  | _ ->
-    let head = match e.CAst.v with Constrexpr.CApp (f, _) -> f | _ -> e in
-    let rec index k = function
-      | [] ->
-        Log.error ?loc:e.CAst.loc
-          "Sulfur Judgment: a premise is a judgment of the block, or {{ P }}."
-      | n :: ns -> if Cexpr.is_ident n head then k else index (k + 1) ns
-    in
-    index 0 names
+  let head = match e.CAst.v with Constrexpr.CApp (f, _) -> f | _ -> e in
+  let rec index k = function
+    | [] ->
+      Log.error ?loc:e.CAst.loc
+        "Sulfur Judgment: a premise is a judgment of the block \
+         (potentially preceded by a turnstile), or {{ P }}."
+    | n :: ns -> if Cexpr.is_ident n head then k else index (k + 1) ns
+  in
+  index 0 names
+
+
+(** nested [hext] *)
+let ext (xs : pext list) e =
+  List.fold_right (fun x e ->
+    let d = Option.default (Cexpr.gref' C.tt) x.px_decl in
+    let b = Constrexpr_ops.mkCLambdaN [ Cexpr.untyped [ x.px_name ] ] e in
+    Constrexpr_ops.mkAppC (Cexpr.gref' C.Jdg.hext, [ d ; b ])
+  ) xs e
 
 let of_pprem names (p : pprem) : prem =
   match p with
   | PPred e -> Pred e
-  | PJdg e -> Jdg (prem_jdg names e, e)
+  | PJdg (xs, e) -> Jdg (prem_jdg names e, ext xs e)
 
 (** [e] must conclude the [k]th judgment of [names] *)
 let check_concl names k what (e : Constrexpr.constr_expr) : unit =

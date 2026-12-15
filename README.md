@@ -73,14 +73,17 @@ Sulfur Judgment conv : tm → tm → Prop
     conv (tapp (tlam A b) u) (b u)
 | congr_lam A A' (b b' : tm → tm) :
     conv A A' ;
-    ⟨ x ↦ tt ⊢ conv (b x) (b' x) ⟩
+    x ↦ tt ⊢ conv (b x) (b' x)
     ────────────────────────────────────
     conv (tlam A b) (tlam A' b').
 ```
 
 > [!TIP]
-> You may use `=>` in place of `↦` if you prefer ASCII notations.
-> Similarly, you may write `<| x => tt |- conv (b x) (b' x) |>`.
+> You may use `=>` in place of `↦` and `|-` in place of `⊢` if you prefer ASCII
+> notations.
+> `tt` is a special case and may be left out, writing `x ⊢ conv (b x) (b' x)`
+> directly.
+> Finally, several variables may be bound at once, separating them by commas.
 
 This defines a new inductive type `conv` which quantifies explicitly over a
 notion of contexts (here holding `unit` values):
