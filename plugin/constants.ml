@@ -111,6 +111,7 @@ module Jdg = struct
   let hctor = resolve "sulfur.jdg.hctor"
   let hjdg = resolve "sulfur.jdg.hjdg"
   let hprem = resolve "sulfur.jdg.hprem"
+  let hext = resolve "sulfur.jdg.hext"
   let hpred = resolve "sulfur.jdg.hpred"
   let cup_subst = resolve "sulfur.jdg.cup_subst"
   let ob = resolve "sulfur.jdg.ob"

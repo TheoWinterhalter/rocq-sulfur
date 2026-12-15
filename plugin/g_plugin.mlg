@@ -46,11 +46,41 @@ END
 
 (* Judgment generation *)
 
-(** A premise: a judgment, or [{{ P }}] with [P] a proposition over the
-  context [Γ] and the meta-variables as concrete terms. *)
+VERNAC ARGUMENT EXTEND mapsto
+| [ "↦" ] -> { () }
+| [ "=>" ] -> { () }
+END
+
+{
+  let ext_decl = Procq.Entry.make "ext_decl"
+}
+
+GRAMMAR EXTEND Gram
+  GLOBAL: ext_decl;
+  ext_decl: [ [ d = term LEVEL "70" -> { d } ] ];
+END
+
+VERNAC ARGUMENT EXTEND jdg_ext
+| [ ident(x) mapsto ext_decl(d) ] -> { { px_name = x ; px_decl = Some d } }
+| [ ident(x) ] -> { { px_name = x ; px_decl = None } }
+END
+
+{
+  let test_ext =
+    let open Procq.Lookahead in
+    to_entry "test_ext" (lk_ident >> lk_kws [ "↦" ; "=>" ; "," ; "⊢" ; "|-" ])
+}
+
+VERNAC ARGUMENT EXTEND turnstile
+| [ "⊢" ] -> { () }
+| [ "|-" ] -> { () }
+END
+
 VERNAC ARGUMENT EXTEND jdg_prem
 | [ "{{" lconstr(e) "}}" ] -> { PPred e }
-| [ lconstr(e) ] -> { PJdg e }
+| [ test_ext jdg_ext_list_sep(xs, ",") turnstile lconstr(e) ] ->
+  { PJdg (xs, e) }
+| [ lconstr(e) ] -> { PJdg ([], e) }
 END
 
 (** An inference rule itself. *)
@@ -72,11 +102,6 @@ END
 
 VERNAC ARGUMENT EXTEND ctx_decl
 | [ "of" lconstr(d) ] -> { d }
-END
-
-VERNAC ARGUMENT EXTEND mapsto
-| [ "↦" ] -> { () }
-| [ "=>" ] -> { () }
 END
 
 VERNAC ARGUMENT EXTEND var_rule

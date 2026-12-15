@@ -16,7 +16,7 @@
 ## Sulfur Judgment
 
 - [ ] Make sure the examples work properly. See `Admitted` in `examples/ghosts/Typing.v`.
-- [ ] Improve `⟨ x : A ⊢ t ⟩` notation to be n-ary.
+- [X] Improve `⟨ x : A ⊢ t ⟩` notation to be n-ary.
 - [X] Have a special notation for `x : tt`.
 - [X] Maybe replace `x : A` with `x ↦ A` or something.
 - [X] Be more friendly towards non-Unicode users.

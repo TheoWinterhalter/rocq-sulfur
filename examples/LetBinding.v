@@ -16,7 +16,7 @@ Sulfur Judgment conv : tm → tm → tm → Prop
   with variable x A (Some b) ↦ conv x b A
 :=
 | beta A (B b : tm → tm) u :
-    ⟨ x ↦ (A, None) ⊢ typing (b x) (B x) ⟩ ;
+    x ↦ (A, None) ⊢ typing (b x) (B x) ;
     typing u A
     ────────────────────────────────────────
     conv (tapp (tlam A b) u) (b u) (B u)
@@ -28,19 +28,19 @@ Sulfur Judgment conv : tm → tm → tm → Prop
 
 | zeta A b (B t : tm → tm) :
     typing b A ;
-    ⟨ x ↦ (A, Some b) ⊢ typing (t x) (B x) ⟩
+    x ↦ (A, Some b) ⊢ typing (t x) (B x)
     ────────────────────────────────────────
     conv (tlet A b t) (t b) (B b)
 
 | cong_Pi (i j : nat) A A' (B B' : tm → tm) :
     conv A A' (tTy i) ;
-    ⟨ x ↦ (A, None) ⊢ conv (B x) (B' x) (tTy j) ⟩
+    x ↦ (A, None) ⊢ conv (B x) (B' x) (tTy j)
     ─────────────────────────────────────────────
     conv (tPi A B) (tPi A' B') (tTy (max i j))
 
 | cong_lam (n : nat) A A' (B b b' : tm → tm) :
     conv A A' (tTy n) ;
-    ⟨ x ↦ (A, None) ⊢ conv (b x) (b' x) (B x) ⟩
+    x ↦ (A, None) ⊢ conv (b x) (b' x) (B x)
     ───────────────────────────────────────────
     conv (tlam A b) (tlam A' b') (tPi A B)
 
@@ -75,14 +75,14 @@ with typing : tm → tm → Prop
 
 | type_Pi (i j : nat) A (B : tm → tm) :
     typing A (tTy i) ;
-    ⟨ x ↦ (A, None) ⊢ typing (B x) (tTy j) ⟩
+    x ↦ (A, None) ⊢ typing (B x) (tTy j)
     ────────────────────────────────────────
     typing (tPi A B) (tTy (max i j))
 
 | type_lam (i j : nat) A (B t : tm → tm) :
     typing A (tTy i) ;
-    ⟨ x ↦ (A, None) ⊢ typing (B x) (tTy j) ⟩ ;
-    ⟨ x ↦ (A, None) ⊢ typing (t x) (B x) ⟩
+    x ↦ (A, None) ⊢ typing (B x) (tTy j) ;
+    x ↦ (A, None) ⊢ typing (t x) (B x)
     ──────────────────────────────────────────
     typing (tlam A t) (tPi A B)
 
@@ -94,7 +94,7 @@ with typing : tm → tm → Prop
 
 | type_let A b (B t : tm → tm) :
     typing b A ;
-    ⟨ x ↦ (A, Some b) ⊢ typing (t x) (B x) ⟩
+    x ↦ (A, Some b) ⊢ typing (t x) (B x)
     ────────────────────────────────────────
     typing (tlet A b t) (B b)
 

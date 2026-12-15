@@ -113,6 +113,7 @@ Register JdgDesc.hterm as sulfur.jdg.hterm.
 Register JdgDesc.hctor as sulfur.jdg.hctor.
 Register JdgDesc.hjdg as sulfur.jdg.hjdg.
 Register JdgDesc.hprem as sulfur.jdg.hprem.
+Register JdgDesc.hext as sulfur.jdg.hext.
 Register JdgDesc.hpred as sulfur.jdg.hpred.
 Register JdgDesc.cup_subst as sulfur.jdg.cup_subst.
 Register JdgDesc.ob as sulfur.jdg.ob.

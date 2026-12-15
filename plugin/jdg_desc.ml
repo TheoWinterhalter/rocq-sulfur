@@ -16,7 +16,7 @@ type grule = {
 
 let of_prem (p : prem) =
   match p with
-  | Jdg (k, _) -> Some k
+  | Jdg (k, _, _) -> Some k
   | Pred _ -> None
 
 let of_binder (b : binder) =

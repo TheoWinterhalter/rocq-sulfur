@@ -22,8 +22,10 @@ type binder =
 | BMeta of Names.lname * int
 | BParam of Names.lname * Constrexpr.constr_expr
 
+type ext = Names.Id.t * Constrexpr.constr_expr
+
 type prem =
-| Jdg of int * Constrexpr.constr_expr
+| Jdg of int * ext list * Constrexpr.constr_expr
 | Pred of Constrexpr.constr_expr
 
 type rule = {
@@ -105,29 +107,25 @@ let to_binders sort (pb : Constrexpr.local_binder_expr) : binder list =
   | Constrexpr.CLocalPattern { CAst.loc ; _ } ->
     Log.error ?loc "Rule binders must be assumptions (x : A)."
 
-(** The judgment of a premise [R t u] or [⟨ x ↦ A ⊢ R t u ⟩], by its head,
-  among the judgments [names] of the block *)
-let rec prem_jdg (names : Names.Id.t list) (e : Constrexpr.constr_expr) : int =
-  match e.CAst.v with
-  | Constrexpr.CNotation (_, (_, "⟨ _ ↦ _ ⊢ _ ⟩"), ([ _ ; p ], _, _, _))
-  | Constrexpr.CNotation (_, (_, "<| _ => _ |- _ |>"), ([ _ ; p ], _, _, _))
-  | Constrexpr.CNotation (_, (_, "⟨ _ ⊢ _ ⟩"), ([ p ], _, _, _))
-  | Constrexpr.CNotation (_, (_, "<| _ |- _ |>"), ([ p ], _, _, _)) ->
-    prem_jdg names p
-  | _ ->
-    let head = match e.CAst.v with Constrexpr.CApp (f, _) -> f | _ -> e in
-    let rec index k = function
-      | [] ->
-        Log.error ?loc:e.CAst.loc
-          "Sulfur Judgment: a premise is a judgment of the block, or {{ P }}."
-      | n :: ns -> if Cexpr.is_ident n head then k else index (k + 1) ns
-    in
-    index 0 names
+(** Index of judgment of a premise in [names] *)
+let prem_jdg (names : Names.Id.t list) (e : Constrexpr.constr_expr) : int =
+  let head = match e.CAst.v with Constrexpr.CApp (f, _) -> f | _ -> e in
+  let rec index k = function
+    | [] ->
+      Log.error ?loc:e.CAst.loc
+        "Sulfur Judgment: a premise is a judgment of the block \
+         (potentially preceded by a turnstile), or {{ P }}."
+    | n :: ns -> if Cexpr.is_ident n head then k else index (k + 1) ns
+  in
+  index 0 names
+
+let of_pext (x : pext) : ext =
+  (x.px_name, Option.default (Cexpr.gref' C.tt) x.px_decl)
 
 let of_pprem names (p : pprem) : prem =
   match p with
   | PPred e -> Pred e
-  | PJdg e -> Jdg (prem_jdg names e, e)
+  | PJdg (xs, e) -> Jdg (prem_jdg names e, List.map of_pext xs , e)
 
 (** [e] must conclude the [k]th judgment of [names] *)
 let check_concl names k what (e : Constrexpr.constr_expr) : unit =

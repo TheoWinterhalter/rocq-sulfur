@@ -23,8 +23,14 @@ type pheader = {
   ph_ws : pwith list
 }
 
+(** Context extension *)
+type pext = {
+  px_name : Names.Id.t ;
+  px_decl : Constrexpr.constr_expr option
+}
+
 type pprem =
-| PJdg of Constrexpr.constr_expr
+| PJdg of pext list * Constrexpr.constr_expr
 | PPred of Constrexpr.constr_expr
 
 type prule = {
