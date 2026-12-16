@@ -25,7 +25,7 @@ END
 
 (** Sort declaration *)
 VERNAC ARGUMENT EXTEND sort_decl
-| [ identref(sort) plname_opt(v) sort_type_opt ] -> { { sort ; var_ctor = v } }
+| [ identref(sort) sort_type_opt ] -> { sort }
 END
 
 (** A constructor declaration, [| app : term -> term -> term]. *)
@@ -39,11 +39,14 @@ VERNAC ARGUMENT EXTEND signature
 END
 
 VERNAC COMMAND EXTEND SulfurSyntax CLASSIFIED AS SIDEFF
-| #[ naming = naming_attr ; locality = Attributes.hint_locality ]
+| #[
+    naming = naming_attr ;
+    locality = Attributes.hint_locality ;
+    variable = variable_attr
+  ]
   [ "Sulfur" "Syntax" signature(s) ] ->
-  { Main.generate naming locality s }
+  { Main.generate ~naming ~locality ~variable s }
 END
-
 
 (* Judgment generation *)
 
