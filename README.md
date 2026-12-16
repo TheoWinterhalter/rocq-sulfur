@@ -144,6 +144,9 @@ This instance will be picked up by `typing_subst`.
 > In mutual judgments, the `with context` is optional and will use the name of
 > the first judgment when not provided.
 
+> [!NOTE]
+> A renaming theorem is also exposed to users, see `MLTT.v` to see it in action.
+
 ## Install
 
 Sulfur is available on `opam` for Rocq 9.3.
