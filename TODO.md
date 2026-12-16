@@ -20,7 +20,7 @@
 - [X] Have a special notation for `x : tt`.
 - [X] Maybe replace `x : A` with `x ↦ A` or something.
 - [X] Be more friendly towards non-Unicode users.
-- [ ] Renaming and weakening lemmas.
+- [X] Renaming and weakening lemmas.
 - [ ] Optimise obligations.
 - [ ] Support notations for judgments being defined (seems hard).
 - [ ] Support for defined expressions over syntax in judgments (such as `glength` in `examples/ghosts/Typing.v`).

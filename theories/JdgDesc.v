@@ -1139,6 +1139,14 @@ Section ConcreteFacts.
 
   (** Statements about a concrete judgment *)
 
+  (* Well-formed renamings *)
+  Inductive crtyping (Rs : jdg_types T) | (Δ : ctx T) ρ : ctx T → Prop :=
+  | crtyping_nil : crtyping Δ ρ []
+  | crtyping_cons Γ d :
+    crtyping Δ (rcomp rshift ρ) Γ →
+    cinctx (dmap (crename rshift)) Δ (ρ 0) (dmap (crename (rcomp rshift ρ)) d) →
+    crtyping Δ ρ (d :: Γ).
+
   Definition rscomp' {A} (r : ren) (s : nat → A) :=
     λ i, s (r i).
 
@@ -1194,6 +1202,14 @@ Section ConcreteFacts.
 
     *)
     Context (Rs : jdg_types T).
+
+    Definition preserve_ren_jdg i :=
+      ∀ Γ Δ ρ,
+        under_tuple (λ j,
+          capply (jdg_at Rs i Γ) j →
+          crtyping Rs Δ ρ Γ →
+          capply (jdg_at Rs i Δ) (jmap (crename ρ) j)
+        ).
 
     Definition preserve_subst_jdg i :=
       ∀ Γ Δ σ,
@@ -1688,6 +1704,20 @@ Section ConcreteFacts.
       rewrite !ev_rf in e. assumption.
     Qed.
 
+    Lemma crtyping_rtyping Δ ρ Γ :
+      crtyping Rs Δ ρ Γ →
+      rtyping (ctx_rf Δ) ρ (ctx_rf Γ).
+    Proof.
+      induction 1 as [ | ρ Γ d h ih hd].
+      - constructor.
+      - cbn. constructor. 1: exact ih.
+        unfold fmap, Sig_FMapDecl, FMap_tuple.
+        eapply cinctx_inctx in hd.
+        rewrite tuple_map_comp in hd. rewrite tuple_map_comp.
+        erewrite tuple_map_ext in hd. 1: eassumption.
+        intros x. apply rf_rename.
+    Qed.
+
     Lemma cstyping_styping Δ σ Γ :
       cstyping Rs Δ σ Γ →
       styping (jsig := to_jdg_sig desc) (ctx_rf Δ) (λ k, creify (σ k)) (ctx_rf Γ).
@@ -1757,13 +1787,12 @@ Section ConcreteFacts.
     Lemma subst_sig : SubstJSig (to_jdg_sig desc).
     Proof.
       constructor.
-      - intros i r x P hr hP. cbn in hr.
+      - intros i r x P hr hP Γ σ Δ m hs h. cbn in hr.
         apply in_to_rules_inv in hr as (rd & hr & ->).
         cbn in hP. rewrite in_map_iff in hP.
         destruct hP as (pd & e & hin).
         destruct pd as [| n Q]. 1: discriminate.
         noconf e.
-        intros Γ σ Δ m hs h.
         apply In_nth_error in hin as [k hi].
         apply In_nth_error in hr as [ri hr].
         eapply obligation_at in hok as ho. 2-4: eassumption.
@@ -1786,6 +1815,29 @@ Section ConcreteFacts.
         intros Γ m m' h hm.
         unfold ev_vals in *. erewrite <- ev_vs_ext. 1: exact h.
         apply hm.
+    Qed.
+
+    Lemma ren_sig : RenJSig (to_jdg_sig desc).
+    Proof.
+      apply SubstJdg_RenJdg. apply subst_sig.
+    Qed.
+
+    Lemma gen_preserve_ren i : preserve_ren_jdg Rs i.
+    Proof.
+      intros Γ Δ ρ.
+      rewrite under_tuple_iff. intros j hj hr.
+      pose proof (hsound i Γ) as hsΓ. rewrite under_tuple_iff in hsΓ.
+      apply hsΓ in hj. unfold J in hj. rewrite capply_curry in hj.
+      unfold Pf in hj.
+      apply crtyping_rtyping in hr.
+      eapply (preserve_renaming (HRenSig := ren_sig)) in hj. 2: eassumption.
+      apply hcomplete in hj.
+      rewrite ev_ctx_rf in hj.
+      unfold rename_jdg in hj.
+      unfold fmap, Sig_FMapJdg, FMap_tuple in hj.
+      rewrite 2!tuple_map_comp in hj.
+      erewrite tuple_map_ext in hj. 1: exact hj.
+      intro t. rewrite ev_rename, ev_rf. reflexivity.
     Qed.
 
     Theorem gen_preserve_subst i : preserve_subst_jdg Rs i.

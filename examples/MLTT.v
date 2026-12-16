@@ -149,6 +149,34 @@ with typing : tm → tm → Prop
 
 Abbreviation ctx := (list tm).
 
+(* Equivalent typing of renaming *)
+Inductive rtyping (Δ : ctx) ρ : ctx → Prop :=
+| rtyping_nil : rtyping Δ ρ []
+| rtyping_cons Γ d :
+  rtyping Δ (rcomp rshift ρ) Γ →
+  cinctx (rename rshift) Δ (ρ 0) (rename (rcomp rshift ρ) d) →
+  rtyping Δ ρ (d :: Γ).
+
+Lemma rtyping_iff Δ ρ Γ :
+  rtyping Δ ρ Γ ↔ crtyping (conv, (typing, tt)) Δ ρ Γ.
+Proof.
+  split.
+  - induction 1. 1: constructor.
+    econstructor. all: eauto.
+  - induction 1. 1: constructor.
+    econstructor. all: eauto.
+Qed.
+
+Lemma type_ren Γ Δ ρ t A :
+  typing Γ t A →
+  rtyping Δ ρ Γ →
+  typing Δ (rename ρ t) (rename ρ A).
+Proof.
+  intros ht hr.
+  rewrite rtyping_iff in hr.
+  eapply typing_ren. all: eassumption.
+Qed.
+
 (* Equivalent typing of substitution *)
 Inductive styping (Δ : ctx) | (σ : nat → tm) : ctx → Prop :=
 | styping_nil : styping σ []
@@ -168,4 +196,14 @@ Proof.
   - induction 1. 1: constructor.
     econstructor. 1: eauto.
     cbn in *. intuition eauto.
+Qed.
+
+Lemma type_subst Γ Δ σ t A :
+  typing Γ t A →
+  styping Δ σ Γ →
+  typing Δ (substitute σ t) (substitute σ A).
+Proof.
+  intros ht hs.
+  rewrite styping_iff in hs.
+  eapply typing_subst. all: eassumption.
 Qed.
