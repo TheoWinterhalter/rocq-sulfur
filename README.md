@@ -44,11 +44,9 @@ bound.
 This builds on Rocq's parser and elaborator, so one can use notations and
 existing types such as `nat` above.
 
-By default, the variable is named `var` unless a name is provided in parentheses
-after the sort declaration:
-```rocq
-Sulfur Syntax tm(myvar) :=
-```
+By default, the variable is named `var` unless a name is provided with the
+`variable` attribute, writing for instance `variable=myvar` or
+`variable="myvar"`.
 
 The command also supports the `naming` attribute to control the naming
 convention of generated names.

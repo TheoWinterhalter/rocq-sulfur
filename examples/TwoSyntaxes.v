@@ -3,12 +3,13 @@
 From Stdlib Require Import Utf8.
 From Sulfur Require Import All.
 
-Sulfur Syntax atm(avar) :=
+#[variable=avar]
+Sulfur Syntax atm :=
 | aLam : (atm → atm) → atm
 | aApp : atm → atm → atm.
 
-#[naming(prefix=b)]
-Sulfur Syntax btm(bvar) :=
+#[naming(prefix=b),variable="bvar"]
+Sulfur Syntax btm :=
 | bLam : (btm → btm) → btm
 | bApp : btm → btm → btm.
 

@@ -7,7 +7,7 @@ Inductive mode := mKind | mType | mGhost | mProp.
 
 Inductive mark := Any | WasKind | WasType | WasGhost.
 
-Time Sulfur Syntax term(Var) :=
+Time #[variable=Var] Sulfur Syntax term :=
 | Sort : mode -> level -> term
 
 | Pi : level -> level -> mode -> mode -> term -> (term -> term) -> term

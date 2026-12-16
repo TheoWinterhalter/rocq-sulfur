@@ -4,21 +4,11 @@
 open Prelude
 module C = Constants
 
-(**************************************************************************************)
+(******************************************************************************)
 (** *** Pre-signature. *)
-(**************************************************************************************)
+(******************************************************************************)
 
-(** A pre-signature is the parse tree of a user-written signature:
-  the sort [term(Var)] (optionally annotated with [: Type]),
-  then the constructors [name : ty].
-  Types are Rocq terms, elaborated by [check_psignature] with the sort as a
-  local variable, once the global environment is available. *)
-
-(** The sort, [term (Var)]; the variable constructor is [var] by default. *)
-type sort_decl = {
-  sort : Names.lident ;
-  var_ctor : Names.lident option
-}
+(** A pre-signature is the parse tree of a user-written signature. *)
 
 (** Naming convention for generated constants:
   - [Plain] to keep them unguarded ([rename])
@@ -45,6 +35,18 @@ let naming_attr : naming Attributes.attribute =
   qualify_attribute "naming" attrs >>=
   fun n -> return (Option.default Plain n)
 
+let variable_attr : Names.Id.t option Attributes.attribute =
+  let open Attributes in
+  let parser ?loc prev v =
+    assert_once ?loc ~name:"variable" prev ;
+    match v with
+    | VernacFlagLeaf (FlagQualid q) when Libnames.qualid_is_ident q ->
+      Libnames.qualid_basename q
+    | VernacFlagLeaf (FlagString s) -> Names.Id.of_string s
+    | _ -> Log.error ?loc "variable=x expects an identifier."
+  in
+  attribute_of_list [ ("variable", parser) ]
+
 (** A constructor declaration, [app : term -> term -> term]. *)
 type decl_r = {
   name : Names.lident ;
@@ -55,13 +57,13 @@ and decl = decl_r CAst.t
 
 (** Pre-signature. *)
 type psignature = {
-  sort : sort_decl ;
+  sort : Names.lident ;
   ctors : decl list
 }
 
-(**************************************************************************************)
+(******************************************************************************)
 (** *** Signature. *)
-(**************************************************************************************)
+(******************************************************************************)
 
 (** Argument type.
     - [AT_base] contains the index of the base type in the [base_types] array. *)
@@ -98,9 +100,9 @@ let rec arg_ty_constr (sign : signature) (ty : arg_ty) (ind : EConstr.t) : ECons
 let ctor_ty_constr (sign : signature) (tys : arg_ty list) (ind : EConstr.t) : EConstr.t =
   arrows (List.map (fun ty -> arg_ty_constr sign ty ind) tys) ind
 
-(**************************************************************************************)
+(******************************************************************************)
 (** *** Checking a pre-signature. *)
-(**************************************************************************************)
+(******************************************************************************)
 
 (** Check a pre-signature is well formed. Checking a pre-signature is done when evaluating
     the command [Sulfur Syntax ...]. We can't check a signature during parsing because
@@ -184,18 +186,18 @@ let check_ctor (st : state) (d : decl) : state m =
 
 (** Check a pre-signature. Raises an error (using Rocq's error reporting
   mechanism) if the pre-signature is not valid. *)
-let check_psignature naming (s : psignature) : signature m =
+let check_psignature ~naming ~varname (s : psignature) : signature m =
   let prefix =
     match naming with
     | Plain -> ""
-    | Prefix p -> Names.Id.to_string (Option.default s.sort.sort.v p) ^ "_"
+    | Prefix p -> Names.Id.to_string (Option.default s.sort.v p) ^ "_"
   in
   let var_ctor =
-    match s.sort.var_ctor with
+    match varname with
     | None -> Names.Id.of_string_soft (prefix ^ "var")
-    | Some var -> var.v
+    | Some var -> var
   in
-  let sort = { sname = s.sort.sort.v ; var_ctor } in
+  let sort = { sname = s.sort.v ; var_ctor } in
   let st = { sort ; ctors = [] ; base_types = [] } in
   let* st = List.monad_fold_left check_ctor st s.ctors in
   (* The lists were built most recent first. *)
