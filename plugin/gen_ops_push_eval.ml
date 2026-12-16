@@ -243,8 +243,9 @@ end
 (** *** Put everything together. *)
 (**************************************************************************************)
 
-let generate (s : signature) (ops_conc : ops_concrete) (ops_sign : ops_sign)
-    (re : ops_reify_eval) (congr : ops_congr) (bij : ops_bijection) : ops_push_eval =
+let generate (s : signature) (ops_conc : ops_concrete)
+  (ops_sign : ops_sign) (re : ops_reify_eval) (congr : ops_congr)
+  (bij : ops_bijection) : ops_push_eval =
   let module M = Make (struct
     let sign = s
     let ops_conc = ops_conc

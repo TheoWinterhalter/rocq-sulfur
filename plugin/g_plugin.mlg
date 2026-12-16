@@ -39,8 +39,9 @@ VERNAC ARGUMENT EXTEND signature
 END
 
 VERNAC COMMAND EXTEND SulfurSyntax CLASSIFIED AS SIDEFF
-| #[ naming = naming_attr ] [ "Sulfur" "Syntax" signature(s) ] ->
-  { Main.generate naming s }
+| #[ naming = naming_attr ; locality = Attributes.hint_locality ]
+  [ "Sulfur" "Syntax" signature(s) ] ->
+  { Main.generate naming locality s }
 END
 
 
@@ -128,6 +129,7 @@ END
 
 (** Several judgments, separated by [with]. *)
 VERNAC COMMAND EXTEND SulfurJudgment CLASSIFIED AS SIDEFF
-| [ "Sulfur" "Judgment" ne_jdg_block_list_sep(bs, "with") ] ->
-  { Jdg.generate_rules bs }
+| #[ locality = Attributes.hint_locality ]
+  [ "Sulfur" "Judgment" ne_jdg_block_list_sep(bs, "with") ] ->
+  { Jdg.generate_rules ~locality bs }
 END
