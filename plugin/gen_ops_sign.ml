@@ -68,7 +68,7 @@ end
   [name] is used to give a name to the proof.
   [nctors] is the number of constructors.
 *)
-let derive_enum (name : string) (ind : Names.Ind.t) nctors :
+let derive_enum ~locality (name : string) (ind : Names.Ind.t) nctors :
     Names.Constant.t =
   let t = mkind ind in
   let ctors =
@@ -93,7 +93,7 @@ let derive_enum (name : string) (ind : Names.Ind.t) nctors :
     def ~kind:Decls.Instance (name ^ "_Enum") @@ ret @@
     apps (mkglob' Constants.mkenum) [| t ; enum ; index_of ; inv |]
   in
-  Classes.existing_instance Hints.Export (Names.GlobRef.ConstRef enum) None ;
+  Classes.existing_instance locality (Names.GlobRef.ConstRef enum) None ;
   enum
 
 (** Generate the level one signature. *)
@@ -106,10 +106,12 @@ let generate ~locality (sign : signature) (ops_conc : ops_concrete) : ops_sign =
   let derive_enum n = derive_enum (sign.prefix ^ n) in
   (* Build the signature. *)
   let base = monad_run @@ M.build_base () in
-  let base_enum = derive_enum "base" base (Array.length sign.base_types) in
+  let base_enum =
+    derive_enum ~locality "base" base (Array.length sign.base_types)
+  in
   let eval_base = def "eval_base" @@ M.build_eval_base base in
   let ctor = monad_run @@ M.build_ctor () in
-  let ctor_enum = derive_enum "ctor" ctor sign.n_ctors in
+  let ctor_enum = derive_enum ~locality "ctor" ctor sign.n_ctors in
   let ctor_type = def "ctor_type" @@ M.build_ctor_type ctor base in
   let sign =
     def "sign" @@ ret
