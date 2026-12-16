@@ -224,7 +224,7 @@ let vrule_class ~locality name (d : desc) (f : family) cond tac =
     Some cls
   end
 
-(** Substitution lemma (quantified over obligations and naturality) *)
+(** Substitution (and renaming) lemma (quantified over obligations) *)
 let subst_lemmas ~locality (d : desc) (f : family) ~facts : unit =
   let o = obligations d in
   let obs = mkconst (def (shared d "_obls") (ret o.o_term)) in
@@ -251,26 +251,25 @@ let subst_lemmas ~locality (d : desc) (f : family) ~facts : unit =
     | None -> body (mkglob (Rocqlib.lib_ref "core.True.I"))
     | Some c -> lambda x (mkconst c) (fun h -> body (EConstr.mkVar h))
   in
-  let stmt k =
+  let stmt lem k =
     let* cs_const = head_const d.d_cs in
     let extra =
-      Option.List.cons cs_const
-        (List.map (fun g -> const_of_ref (Lazy.force g))
-          [ C.Jdg.preserve_subst_jdg ; C.CS.csubstitute ])
+      Option.List.cons cs_const @@
+      List.map (fun g -> const_of_ref (Lazy.force g)) [ lem ; C.CS.csubstitute ]
     in
     let* concl =
       reduce_only (extra @ f.f_transparent) @@
-      apps (jdg d C.Jdg.preserve_subst_jdg) [| f.f_rs ; idx d k |]
+      apps (jdg d lem) [| f.f_rs ; idx d k |]
     in
     prod_class "hnat" natural @@
     prod_class "hrefl" reflect @@
     prod_class "hobl" obls (ret concl)
   in
-  let proof k =
+  let proof prf k =
     with_class "hnat" natural @@ fun hnat ->
     with_class "hrefl" reflect @@ fun hrefl ->
     with_class "hobl" obls @@ fun hobl ->
-    ret (apps (jdg d C.Jdg.gen_preserve_subst) [|
+    ret (apps (jdg d prf) [|
       d.d_term ; hnat ; hrefl ; d.d_cl ; f.f_rs ; mkconst facts ; obs ;
       mkconst ok ; hobl ; idx d k
     |])
@@ -282,16 +281,22 @@ let subst_lemmas ~locality (d : desc) (f : family) ~facts : unit =
       ) cls
     ) [ ("hnat", natural) ; ("hrefl", reflect) ; ("hobl", obls) ]
   in
-  List.iteri (fun k name ->
-    let name = Names.Id.to_string name ^ "_subst" in
+  let go lem prf k name =
     let subst =
-      lemma name (stmt k) (Tactics.exact_no_check (monad_run (proof k)))
+      lemma name (stmt lem k) (Tactics.exact_no_check (monad_run (proof prf k)))
     in
     if implicits <> [] then
       Impargs.declare_manual_implicits
         false
         (Names.GlobRef.ConstRef subst)
         implicits
+  in
+  let sfx name s =
+    Names.Id.to_string name ^ s
+  in
+  List.iteri (fun k nm ->
+    go C.Jdg.preserve_ren_jdg C.Jdg.gen_preserve_ren k (sfx nm "_ren") ;
+    go C.Jdg.preserve_subst_jdg C.Jdg.gen_preserve_subst k (sfx nm "_subst")
   ) d.d_names
 
 (** The judgments of [blocks], described by [desc]: the inductives, then the

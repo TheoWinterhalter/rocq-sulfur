@@ -137,6 +137,8 @@ module Jdg = struct
   let vdesc = resolve "sulfur.jdg.vdesc"
   let var_law = resolve "sulfur.jdg.var_law"
   let facts = resolve "sulfur.jdg.facts"
+  let preserve_ren_jdg = resolve "sulfur.jdg.preserve_ren_jdg"
+  let gen_preserve_ren = resolve "sulfur.jdg.gen_preserve_ren"
   let preserve_subst_jdg = resolve "sulfur.jdg.preserve_subst_jdg"
   let gen_preserve_subst = resolve "sulfur.jdg.gen_preserve_subst"
 end

@@ -139,5 +139,7 @@ Register JdgDesc.var_rule_type as sulfur.jdg.var_rule_type.
 Register JdgDesc.vdesc as sulfur.jdg.vdesc.
 Register JdgDesc.var_law as sulfur.jdg.var_law.
 Register JdgDesc.facts as sulfur.jdg.facts.
+Register JdgDesc.preserve_ren_jdg as sulfur.jdg.preserve_ren_jdg.
+Register JdgDesc.gen_preserve_ren as sulfur.jdg.gen_preserve_ren.
 Register JdgDesc.preserve_subst_jdg as sulfur.jdg.preserve_subst_jdg.
 Register JdgDesc.gen_preserve_subst as sulfur.jdg.gen_preserve_subst.
