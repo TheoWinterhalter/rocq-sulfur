@@ -18,7 +18,7 @@ let build_reify_eval (osign : ops_sign) (re : ops_reify_eval) : EConstr.t m =
   in
   ret @@ apps (mkglob' C.eq) [| term1 osign; e'; EConstr.mkVar e |]
 
-let generate (sign : signature) (ops : ops_all) : unit =
+let generate ~locality (sign : signature) (ops : ops_all) : unit =
   let osign = ops.ops_si and oconc = ops.ops_conc and re = ops.ops_re in
   let sg = mkconst osign.sign in
   let term = mkind oconc.term in
@@ -45,7 +45,7 @@ let generate (sign : signature) (ops : ops_all) : unit =
       mkconst re.eval_ctor
     |]
   in
-  declare_instance cs;
+  declare_instance ~locality cs;
   (* The instance of [ConcreteSyntaxLaws]. *)
   let cs_laws =
     lemma "concrete_syntax_laws"
@@ -58,4 +58,4 @@ let generate (sign : signature) (ops : ops_all) : unit =
         cref ops.ops_congr.congr_substitute
       ]
   in
-  declare_instance cs_laws
+  declare_instance ~locality cs_laws

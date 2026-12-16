@@ -201,7 +201,7 @@ let obligations_class (d : desc) (f : family) (o : obligations) :
   end
 
 (** Condition for the variable rules (if any) as a class *)
-let vrule_class name (d : desc) (f : family) cond tac : Names.Constant.t option =
+let vrule_class ~locality name (d : desc) (f : family) cond tac =
   if List.for_all CList.is_empty d.d_vars then None
   else begin
     let cls =
@@ -218,14 +218,14 @@ let vrule_class name (d : desc) (f : family) cond tac : Names.Constant.t option 
       with e when CErrors.noncritical e -> None
     in
     begin match inst with
-    | Some inst -> declare_instance inst
+    | Some inst -> declare_instance ~locality inst
     | None -> warn_obl d cls
     end ;
     Some cls
   end
 
 (** Substitution lemma (quantified over obligations and naturality) *)
-let subst_lemmas (d : desc) (f : family) ~facts : unit =
+let subst_lemmas ~locality (d : desc) (f : family) ~facts : unit =
   let o = obligations d in
   let obs = mkconst (def (shared d "_obls") (ret o.o_term)) in
   let ok =
@@ -234,8 +234,12 @@ let subst_lemmas (d : desc) (f : family) ~facts : unit =
         [| d.d_sg ; d.d_ty ; d.d_sh ; d.d_term ; obs |]))
       (run_ltac "JdgTac" "wf_desc_tac" [])
   in
-  let natural = vrule_class "_natural" d f C.Jdg.natural_desc "natural_tac" in
-  let reflect = vrule_class "_reflect" d f C.Jdg.reflect_desc "reflect_tac" in
+  let natural =
+    vrule_class ~locality "_natural" d f C.Jdg.natural_desc "natural_tac"
+  in
+  let reflect =
+    vrule_class ~locality "_reflect" d f C.Jdg.reflect_desc "reflect_tac"
+  in
   let obls = obligations_class d f o in
   let prod_class x cls t =
     match cls with
@@ -292,9 +296,9 @@ let subst_lemmas (d : desc) (f : family) ~facts : unit =
 
 (** The judgments of [blocks], described by [desc]: the inductives, then the
   lemmas. *)
-let generate_desc (jdg : jdg) (desc : EConstr.t) :
+let generate_desc ~locality (jdg : jdg) (desc : EConstr.t) :
   unit =
   let d = read_desc jdg desc in
   let f = declare_inductives d in
   let facts = facts_lemma d f in
-  subst_lemmas d f ~facts
+  subst_lemmas ~locality d f ~facts

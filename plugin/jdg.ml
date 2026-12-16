@@ -13,7 +13,7 @@ open Jdg_check
 open Jdg_expr
 open Jdg_lemmas
 
-let generate_rules (pj : pjdg) : unit =
+let generate_rules ~locality (pj : pjdg) : unit =
   let jdg = of_pjdg pj in
   let name = Names.Id.to_string jdg.j_name in
   let laws =
@@ -26,7 +26,7 @@ let generate_rules (pj : pjdg) : unit =
     ) jdg.j_jdgs
   in
   let shapes = def (name ^ "_shapes") (pretype (shapes_expr jdg laws)) in
-  declare_instance shapes ;
+  declare_instance ~locality shapes ;
   let desc =
     def_typed (name ^ "_desc") begin
       let* d = pretype (desc_expr jdg shapes) in
@@ -37,4 +37,4 @@ let generate_rules (pj : pjdg) : unit =
       ret (d, Some ty)
     end
   in
-  generate_desc jdg (mkconst desc)
+  generate_desc ~locality jdg (mkconst desc)

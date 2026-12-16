@@ -486,11 +486,11 @@ let declare_ind (name : Names.Id.t) (arity : EConstr.t) (ctor_names : Names.Id.t
   ret (mname, 0)
 
 (** Declare a constant as a typeclass instance. *)
-let declare_instance (c : Names.Constant.t) : unit =
+let declare_instance ~locality (c : Names.Constant.t) : unit =
   let env = Global.env () in
   let sigma = Evd.from_env env in
   let rf = Names.GlobRef.ConstRef c in
-  Classes.declare_instance ~warn:true env sigma None Hints.Export rf
+  Classes.declare_instance ~warn:true env sigma None locality rf
 
 (**************************************************************************************)
 (** *** Reduction, binders, typeclasses. *)

@@ -97,7 +97,7 @@ let derive_enum (name : string) (ind : Names.Ind.t) nctors :
   enum
 
 (** Generate the level one signature. *)
-let generate (sign : signature) (ops_conc : ops_concrete) : ops_sign =
+let generate ~locality (sign : signature) (ops_conc : ops_concrete) : ops_sign =
   let module M = Make (struct
     let sign = sign
     let ops_conc = ops_conc
@@ -123,6 +123,6 @@ let generate (sign : signature) (ops_conc : ops_concrete) : ops_sign =
          |]
   in
   (* Declare the signature instance *)
-  declare_instance sign ;
+  declare_instance ~locality sign ;
   (* Assemble everything. *)
   { base; base_enum; eval_base; ctor; ctor_enum; ctor_type; sign }

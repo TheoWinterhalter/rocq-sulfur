@@ -23,9 +23,9 @@ let build_term (sign : signature) : Names.Ind.t m =
 (** Given a signature, generate all relevant definitions and lemmas (i.e. add
   them to the global environment), and return the names of the generated
   operations. *)
-let generate_operations (sign : signature) (term : Names.Ind.t) : ops_all =
+let generate_operations ~locality (sign : signature) (term : Names.Ind.t) =
   let ops0 = Gen_ops_concrete.generate sign term in
-  let ops1 = Gen_ops_sign.generate sign ops0 in
+  let ops1 = Gen_ops_sign.generate ~locality sign ops0 in
   let re = Gen_ops_reify_eval.generate sign ops0 ops1 in
   let congr = Gen_ops_congr.generate sign ops0 ops1 re in
   let bij = Gen_ops_bijection.generate sign ops0 ops1 re congr in
@@ -40,29 +40,29 @@ let generate_operations (sign : signature) (term : Names.Ind.t) : ops_all =
 
 (** Register hints in database [ssimpl_unfold] used by tactic [sunfold].
   See [SSimpl.v] for more details. *)
-let register_sunfold_hints (sign : signature) (ops : ops_all) : unit =
+let register_sunfold_hints ~locality (sign : signature) (ops : ops_all) : unit =
   let force_const (gref : Names.GlobRef.t Lazy.t) : Names.Constant.t =
     match Lazy.force gref with
     | Names.GlobRef.ConstRef cname -> cname
     | _ -> Log.error "register_sunfold_hints: expected a reference to a constant"
   in
   let consts = [ force_const C.up_ren; ops.ops_conc.up_subst ] in
-  Hints.add_hints ~locality:Hints.Export [ "ssimpl_unfold" ]
+  Hints.add_hints ~locality [ "ssimpl_unfold" ]
     (HintsUnfoldEntry (List.map (fun c -> Evaluable.EvalConstRef c) consts))
 
 (** Main entry point for the plugin: generate the term inductive as well as
   level zero terms, operations, and lemmas. *)
-let generate naming (psign : psignature) : unit =
+let generate naming locality (psign : psignature) : unit =
   (* Check the pre-signature. *)
   let sign = monad_run @@ check_psignature naming psign in
   (* Generate the term inductive. *)
   let term = monad_run @@ build_term sign in
   (* Generate the operations. *)
-  let ops = generate_operations sign term in
+  let ops = generate_operations ~locality sign term in
   (* Register [sunfold] hints. *)
-  register_sunfold_hints sign ops;
+  register_sunfold_hints ~locality sign ops;
   (* Declare the [ConcreteSyntax] instances. *)
-  Gen_ops_cs.generate sign ops;
+  Gen_ops_cs.generate ~locality sign ops;
   (* Save the operations. *)
   Lib.add_leaf @@ Syntaxes.add_syntax (sign, ops)
 
