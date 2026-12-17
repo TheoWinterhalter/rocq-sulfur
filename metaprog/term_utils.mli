@@ -211,17 +211,18 @@ val declare_theorem :
     universe polymorphism. It also generates the associated elimination & induction
     principles.
     - [name] is the name of the inductive.
+    - [arity] is the optional airty, if [None] it is inferred.
     - [ctor_names] contains the names of the constructors.
     - [ctor_types] contains the types of the constructors, which can depend on the
       inductive (and have access to an extended environment).
 
     It returns the name of the newly created inductive. *)
 val declare_ind :
-     Names.Id.t
-  -> EConstr.t
-  -> Names.Id.t list
-  -> (Names.Id.t -> EConstr.t m) list
-  -> Names.Ind.t m
+  Names.Id.t ->
+  EConstr.t option ->
+  Names.Id.t list ->
+  (Names.Id.t -> EConstr.t m) list ->
+  Names.Ind.t m
 
 (** [declare_mut_ind names arities ctor_names_list ctor_types_list] adds a mutual inductive to the global
     environment. It handle mutual-inductives with no parameters, no indices, and no universe polymorphism.
@@ -236,7 +237,7 @@ val declare_ind :
       It returns the name of the newly created inductive *)
 val declare_mut_ind :
     Names.Id.t list ->
-    EConstr.t list ->
+    EConstr.t option list ->
     Names.Id.t list list ->
     (Names.Id.t list -> EConstr.t m) list list ->
     Names.MutInd.t m
