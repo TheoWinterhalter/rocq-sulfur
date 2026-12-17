@@ -2,7 +2,7 @@
     Constants are accessed in the plugin from [plugin/constants.ml]. *)
 
 From Sulfur Require Import Prelude Sig Renamings.
-From Sulfur Require ParamSyntax ConcreteSyntax JdgDesc JdgShape JdgTac.
+From Sulfur Require ParamSyntax ConcreteSyntax JdgDesc JdgShape JdgTac HOAS.
 
 (*********************************************************************************)
 (** *** Basic constants. *)
@@ -109,12 +109,12 @@ Register ConcreteSyntax.ConcreteSyntax as sulfur.cs.type.
 Register JdgDesc.rp_term as sulfur.jdg.rp_term.
 Register JdgDesc.rp_param as sulfur.jdg.rp_param.
 Register JdgDesc.jdg_desc as sulfur.jdg.jdg_desc.
-Register JdgDesc.hterm as sulfur.jdg.hterm.
-Register JdgDesc.hctor as sulfur.jdg.hctor.
-Register JdgDesc.hjdg as sulfur.jdg.hjdg.
-Register JdgDesc.hprem as sulfur.jdg.hprem.
-Register JdgDesc.hext as sulfur.jdg.hext.
-Register JdgDesc.hpred as sulfur.jdg.hpred.
+Register HOAS.hterm as sulfur.jdg.hterm.
+Register HOAS.hctor as sulfur.jdg.hctor.
+Register HOAS.hjdg as sulfur.jdg.hjdg.
+Register HOAS.hprem as sulfur.jdg.hprem.
+Register HOAS.hext as sulfur.jdg.hext.
+Register HOAS.hpred as sulfur.jdg.hpred.
 Register JdgDesc.cup_subst as sulfur.jdg.cup_subst.
 Register JdgDesc.ob as sulfur.jdg.ob.
 Register JdgDesc.ob_pred as sulfur.jdg.ob_pred.
@@ -133,7 +133,7 @@ Register finS as sulfur.fin.finS.
 Register JdgShape.t_term as sulfur.jdg.t_term.
 Register JdgShape.t_base as sulfur.jdg.t_base.
 Register JdgShape.t_func as sulfur.jdg.t_func.
-Register JdgDesc.hrule as sulfur.jdg.hrule.
+Register HOAS.hrule as sulfur.jdg.hrule.
 Register JdgDesc.rule_type as sulfur.jdg.rule_type.
 Register JdgDesc.var_rule_type as sulfur.jdg.var_rule_type.
 Register JdgDesc.vdesc as sulfur.jdg.vdesc.
