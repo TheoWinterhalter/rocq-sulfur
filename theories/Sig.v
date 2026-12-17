@@ -1,12 +1,14 @@
+From Stdlib Require Import Utf8.
 From Sulfur Require Import Prelude.
 
 (** This file defines the notion of abstract signature of a language. *)
 
 (** Argument types over a set of base types and a set of functors. *)
 Inductive arg_ty {base} :=
-| AT_base : base -> arg_ty
-| AT_term : arg_ty
-| AT_bind : arg_ty -> arg_ty.
+| AT_base (b : base)
+| AT_term
+| AT_list (t : arg_ty)
+| AT_bind (t : arg_ty).
 
 Derive NoConfusion NoConfusionHom for arg_ty.
 

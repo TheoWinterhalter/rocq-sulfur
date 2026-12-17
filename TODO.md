@@ -3,11 +3,7 @@
 ## Short-term
 
 - [X] Fix universe problem.
-- [ ] Add list functor to syntax.
-- [ ] Add support for dependencies (∀) in syntax.
-- [ ] Add vector functor to syntax.
-- [ ] Allow naming arguments to syntax constructors on the left of colon.
-- [ ] Allow dropping colon in syntax.
+- [X] Add list functor to syntax.
 
 ## General
 
