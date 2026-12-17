@@ -52,8 +52,10 @@ let declare_inductives (d : desc) : family =
       List.map (fun rd -> on_family (fun r -> rule_type r k rd)) rs
     ) 0 d.d_vars d.d_rules
   in
+  let oarities = List.map Option.make arities in
   let mind =
-    monad_run (declare_mut_ind d.d_names arities ctor_names ctor_types)
+    monad_run @@
+    declare_mut_ind d.d_names oarities ctor_names ctor_types
   in
   let r = List.map (fun k -> mkind (mind, k)) (indices d) in
   {

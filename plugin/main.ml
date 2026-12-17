@@ -18,7 +18,7 @@ let build_term (sign : signature) : Names.Ind.t m =
             sign.ctor_types)
   in
   (* Declare the inductive. *)
-  declare_ind sign.sort_name EConstr.mkSet ctor_names ctor_types
+  declare_ind sign.sort_name None ctor_names ctor_types
 
 (** Given a signature, generate all relevant definitions and lemmas (i.e. add
   them to the global environment), and return the names of the generated

@@ -20,7 +20,11 @@ struct
     let types =
       List.init (Array.length P.sign.base_types) @@ fun _ ind -> ret @@ EConstr.mkVar ind
     in
-    declare_ind (Names.Id.of_string_soft (P.sign.prefix ^  "base")) EConstr.mkSet names types
+    declare_ind
+      (Names.Id.of_string_soft (P.sign.prefix ^  "base"))
+      (Some EConstr.mkSet)
+      names
+      types
 
   (** Build the function [eval_base : base -> Type]. *)
   let build_eval_base (base : Names.Ind.t) : EConstr.t m =
@@ -39,7 +43,11 @@ struct
       Names.Id.of_string_soft (P.sign.prefix ^ "C" ^ Names.Id.to_string P.sign.ctor_names.(i))
     in
     let types = List.init P.sign.n_ctors @@ fun _ ind -> ret @@ EConstr.mkVar ind in
-    declare_ind (Names.Id.of_string_soft (P.sign.prefix ^ "ctor")) EConstr.mkSet names types
+    declare_ind
+      (Names.Id.of_string_soft (P.sign.prefix ^ "ctor"))
+      (Some EConstr.mkSet)
+      names
+      types
 
   (** Build the function [ctor_type : ctor -> list (@arg_ty base)]. *)
   let build_ctor_type (ctor : Names.Ind.t) (base : Names.Ind.t) : EConstr.t m =

@@ -2,7 +2,7 @@
 
 ## Short-term
 
-- [ ] Fix universe problem.
+- [X] Fix universe problem.
 - [ ] Add list functor to syntax.
 - [ ] Add support for dependencies (∀) in syntax.
 - [ ] Add vector functor to syntax.

@@ -1,8 +1,8 @@
 open Monad
 
-(**************************************************************************************)
+(******************************************************************************)
 (** *** Typing. *)
-(**************************************************************************************)
+(******************************************************************************)
 
 let convertible ?(pb = Conversion.CONV) (t1 : EConstr.t) (t2 : EConstr.t) : bool m =
  fun env sigma ->
@@ -40,9 +40,9 @@ let typecheck ?(solve_tc = false) (t : EConstr.t) (expected_ty : EConstr.t optio
 let retype (t : EConstr.t) : EConstr.types m =
  fun env sigma -> (sigma, Retyping.get_type_of env sigma t)
 
-(**************************************************************************************)
+(******************************************************************************)
 (** *** Building constants/inductives/constructors. *)
-(**************************************************************************************)
+(******************************************************************************)
 
 let mk_qualid (dir : string list) (label : string) : Libnames.qualid =
   let dir = Names.DirPath.make @@ List.rev_map Names.Id.of_string_soft dir in
@@ -86,9 +86,9 @@ let fresh_const (const : Names.Constant.t) : EConstr.t m =
   let sigma, (_, uinst) = Evd.fresh_constant_instance env sigma const in
   (sigma, EConstr.mkConstU (const, uinst))
 
-(**************************************************************************************)
+(******************************************************************************)
 (** *** Manipulating contexts. *)
-(**************************************************************************************)
+(******************************************************************************)
 
 let vass (name : string) (ty : EConstr.t) : EConstr.rel_declaration =
   Context.Rel.Declaration.LocalAssum
@@ -143,9 +143,9 @@ let with_local_ctx (ctx : EConstr.rel_context) (k : Names.Id.t list -> 'a m) : '
   in
   loop (List.rev ctx) []
 
-(**************************************************************************************)
+(******************************************************************************)
 (** *** Building terms. *)
-(**************************************************************************************)
+(******************************************************************************)
 
 let fresh_type : EConstr.t m =
  fun env sigma ->
@@ -308,20 +308,13 @@ let case (scrutinee : EConstr.t)
        (return, EConstr.ERelevance.relevant)
        Constr.NoInvert scrutinee (Array.of_list branch_list)
 
-(**************************************************************************************)
+(******************************************************************************)
 (** *** Declaring definitions/indutives. *)
-(**************************************************************************************)
-
-(* Typecheck to solve evars and typeclasses if needed *)
-let solve_evars body =
-  let* sigma = get_sigma in
-  if Evarutil.has_undefined_evars sigma body then
-    monad_ignore @@ typecheck ~solve_tc:true body None
-  else ret ()
+(******************************************************************************)
 
 let declare_def (kind : Decls.definition_object_kind) (name : Names.Id.t)
     ?(ty : EConstr.t option) (body : EConstr.t) : Names.Constant.t m =
-  let* _ = solve_evars body in
+  let* _ = typecheck ~solve_tc:true body ty in
   let* _ =
     match ty with
     | None -> ret ()
@@ -430,54 +423,73 @@ let declare_theorem (kind : Decls.theorem_kind) (name : Names.Id.t) (stmt : ECon
   in
   ret (mind_name, 0) *)
 
-let declare_mut_ind (names : Names.Id.t list) (arities : EConstr.t list) (ctor_names : Names.Id.t list list)
+let declare_mut_ind (names : Names.Id.t list) (arities : EConstr.t option list)
+  (ctor_names : Names.Id.t list list)
   (ctor_types : (Names.Id.t list -> EConstr.t m) list list) =
-  let open Entries in
+  let arities_explicit = List.map Option.has_some arities in
+  let* arities =
+    List.monad_map (fun a ->
+      match a with
+      | Some a -> ret a
+      | None -> fresh_type
+    ) arities
+  in
   (* Typecheck arities *)
   let* _ = List.monad_map (fun a -> typecheck ~solve_tc:true a None) arities in
   (* Build the constructor types *)
+  let decls =
+    List.map2 (fun name arity ->
+      vass (Names.Id.to_string name) arity
+    ) names arities
+  in
   let build_ctor_type (mk_ty : Names.Id.t list -> EConstr.t m) : EConstr.t m =
     (* Add the declarations *)
-    let ctx = List.map2 (fun name arity -> vass (Names.Id.to_string name) arity) names arities in
-    with_local_ctx ctx @@ fun inds ->
+    with_local_ctx decls @@ fun inds ->
     let* ty = mk_ty (List.rev inds) in
     let* _ = typecheck ~solve_tc:true ty None in
     let* sigma = get_sigma in
     ret @@ EConstr.Vars.subst_vars sigma inds ty
   in
-  let* ctor_types = List.monad_map (List.monad_map build_ctor_type) ctor_types in
-  let* sigma = get_sigma in
-  let sigma = Evd.minimize_universes sigma in
-  let inds = List.map (fun (name, (arity, (ctor_names, ctor_types))) ->
-    { mind_entry_typename = name
-    ; mind_entry_arity = EConstr.to_constr sigma arity
-    ; mind_entry_consnames = ctor_names
-    ; mind_entry_lc = List.map (EConstr.to_constr sigma) ctor_types
-    }
-  ) (List.combine names (List.combine arities (List.combine ctor_names ctor_types))) in
-  let mind =
-  { mind_entry_record = None
-  ; mind_entry_finite = Declarations.Finite
-  ; mind_entry_params = Context.Rel.empty
-  ; mind_entry_inds = inds
-  ; mind_entry_universes = Monomorphic_ind_entry
-  ; mind_entry_variance = None
-  ; mind_entry_private = None
-  }
+  let* ctor_types =
+    List.monad_map (List.monad_map build_ctor_type) ctor_types
   in
-  (* Don't forget to push the universe context set because [DeclareInd] does not do
-     it for me. *)
-  let ctx_set = Evd.universe_context_set sigma in
-  Global.push_context_set ctx_set;
+  let* env = get_env in
+  let* sigma = get_sigma in
+  let env_ar = List.fold_left (fun env d -> EConstr.push_rel d env) env decls in
+  let flags = {
+    ComInductive.poly = PolyFlags.default ;
+    template = None ;
+    finite = Declarations.Finite ;
+    mode = None ;
+    schemes = DeclareInd.Default
+  } in
+  let template_syntax =
+    List.map (fun _ -> ComInductive.SyntaxNoTemplatePoly) names
+  in
+  let default_dep_elim, mind, binders, ctx_set =
+    ComInductive.interp_mutual_inductive_constr
+      ~sigma
+      ~flags
+      ~udecl:UState.default_univ_decl
+      ~variances:[||]
+      ~ctx_params:[]
+      ~indnames:names
+      ~arities_explicit
+      ~arities
+      ~template_syntax
+      ~constructors:(List.combine ctor_names ctor_types)
+      ~env_ar
+      ~private_ind:false
+  in
+  Global.push_context_set ctx_set ;
   let mind_name =
-    DeclareInd.declare_mutual_inductive_with_eliminations mind
-      (Monomorphic_entry ctx_set, UnivNames.empty_binders)
-      []
+    DeclareInd.declare_mutual_inductive_with_eliminations
+      ~default_dep_elim mind binders []
   in
   ret mind_name
 
-let declare_ind (name : Names.Id.t) (arity : EConstr.t) (ctor_names : Names.Id.t list)
-    (ctor_types : (Names.Id.t -> EConstr.t m) list) : Names.Ind.t m =
+let declare_ind (name : Names.Id.t) (arity : EConstr.t option)
+  (ctor_names : Names.Id.t list) (ctor_types : (Names.Id.t -> EConstr.t m) list) : Names.Ind.t m =
   let make_dep_on_one (make_ty : Names.Id.t -> EConstr.t m) : Names.Id.t list -> EConstr.t m = function
     | [ind] -> make_ty ind
     | _ -> raise (Invalid_argument "Simple inductive constructors have to depend on exactly one inductive name")
@@ -492,9 +504,9 @@ let declare_instance ~locality (c : Names.Constant.t) : unit =
   let rf = Names.GlobRef.ConstRef c in
   Classes.declare_instance ~warn:true env sigma None locality rf
 
-(**************************************************************************************)
+(******************************************************************************)
 (** *** Reduction, binders, typeclasses. *)
-(**************************************************************************************)
+(******************************************************************************)
 
 let const_of_ref (g : Names.GlobRef.t) : Names.Constant.t =
   match g with
