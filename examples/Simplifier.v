@@ -32,6 +32,16 @@ Proof.
   reflexivity.
 Qed.
 
+From SulfurUtils Require Import Generalities.
+From Ltac2 Require Ltac2.
+
+Goal ∀ σ, scomp σ sid =₁ σ.
+Proof.
+  intros σ.
+  let (rhs, prf) := simpl_term_zero lhs in
+  exact ($rhs).
+Abort.
+
 (** It fails when there is nothing to simplify. *)
 Goal ∀ (n : nat) (t : tm), n = n.
 Proof. intros. Fail ssimpl. reflexivity. Qed.
