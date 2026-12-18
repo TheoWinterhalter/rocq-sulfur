@@ -84,9 +84,9 @@ let define_ltac2 (name : string) (r : 'r Ltac2_plugin.Tac2ffi.repr) body =
 
 (** [on_syntax body t] runs [body] with the syntax of [t]. *)
 let on_syntax body t =
-  let open PVMonad in
-  let* env = Proofview.tclENV in
-  let* sigma = Proofview.tclEVARMAP in
+  Proofview.Goal.enter_one @@ fun g ->
+  let env = Proofview.Goal.env g in
+  let sigma = Proofview.Goal.sigma g in
   let sign, ops = Syntaxes.of_term env sigma t in
   body sign ops t
 
